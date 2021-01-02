@@ -11,7 +11,7 @@ To make things easier, I designed a (very) simple board. It lets you connect up 
 
 The board is available as a [Fritzing file](https://github.com/tobyweston/temperature-machine/blob/master/pizero.fzz) on the Github site. You can get PCBs manufactured pretty cheaply online, I recommend [JCL PCB](https://jlcpcb.com/). 
 
-<mark>Failing that, [HenrysCat](https://github.com/HenrysCat) has kindly made the boards available on his [storefront](https://coolstuff.fws.store/Temperature_Machine_add-on_board/p7655610_20870085.aspx) for purchase. This storefront isn't associated with temperature-machine but head over to [Gitter](https://gitter.im/temperature-machine/Lobby#) to talk to [HenrysCat](https://github.com/HenrysCat) direct.
+<mark>Failing that, <a href="https://github.com/HenrysCat">HenrysCat</a> has kindly made the boards available on his <a href="https://coolstuff.fws.store/Temperature_Machine_add-on_board/p7655610_20870085.aspx">storefront</a> for purchase. This storefront isn't associated with temperature-machine but head over to <a href="https://gitter.im/temperature-machine/Lobby#">Gitter</a> to talk to <a href="https://github.com/HenrysCat">HenrysCat</a> direct.
 </mark>
 
 <div class="row">
