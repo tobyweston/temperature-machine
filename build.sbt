@@ -10,7 +10,7 @@ Compile / mainClass := Some("bad.robot.temperature.Main")
 
 libraryDependencies ++= Seq(
 //  "org.scala-lang.modules"   %% "scala-xml"                % "1.2.0",
-  "org.rrd4j"                % "rrd4j"                     % "2.2.1",
+  "org.rrd4j"                % "rrd4j"                     % "3.10",
   "org.scalaz"               %% "scalaz-core"              % "7.2.17",
   "org.http4s"               %% "http4s-dsl"               % http4s,
   "org.http4s"               %% "http4s-circe"             % http4s,

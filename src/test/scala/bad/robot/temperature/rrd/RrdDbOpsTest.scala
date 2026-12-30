@@ -23,7 +23,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     val file = File.createTempFile("test", ".rrd")
     createRrdFile(createDefinition(file, "example"))
 
-    val database = new RrdDb(file)
+    val database = RrdDb.of(file.getAbsolutePath)
     database.hasValuesFor("example") must_== false
   }
 
@@ -31,7 +31,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     val file = File.createTempFile("test", ".rrd")
     createRrdFile(createDefinition(file, "example"))
 
-    val database = new RrdDb(file)
+    val database = RrdDb.of(file.getAbsolutePath)
     database.hasValuesFor("doesnt_exist") must throwA(new IllegalArgumentException("Unknown datasource name: doesnt_exist"))
   }
 
@@ -44,7 +44,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     } match {
       case Success(_) => ko("Should have got 'IllegalArgumentException: Invalid number of values specified (found 2, only 1 allowed'")
       case Failure(_) => {
-        val database = new RrdDb(file)
+        val database = RrdDb.of(file.getAbsolutePath)
         database.hasValuesFor("example").aka("the 'hasValuesFor' result for the 'example' datasource") must_== false
       }
     }
@@ -58,7 +58,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     update(file, Seconds(35), 2.0)
     update(file, Seconds(65), NaN)
 
-    val database = new RrdDb(file)
+    val database = RrdDb.of(file.getAbsolutePath)
     database.hasValuesFor("example").aka("the 'hasValuesFor' result for the 'example' datasource") must_== true
   }
 
@@ -70,7 +70,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     update(file, Seconds(35), NaN, 2.0)
     update(file, Seconds(60), NaN, NaN)
 
-    val database = new RrdDb(file)
+    val database = RrdDb.of(file.getAbsolutePath)
     database.hasValuesFor("example-1").aka("the 'hasValuesFor' result for the 'example-1' datasource") must_== true
     database.hasValuesFor("example-2").aka("the 'hasValuesFor' result for the 'example-2' datasource") must_== true
   }
@@ -84,7 +84,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     update(file, Seconds(65), NaN, NaN, NaN, NaN)
     update(file, Seconds(95), NaN, NaN, NaN, NaN)
 
-    val database = new RrdDb(file)
+    val database = RrdDb.of(file.getAbsolutePath)
     database.hasValuesFor("example-1").aka("the 'hasValuesFor' result for the 'example-1' datasource") must_== true
     database.hasValuesFor("example-2").aka("the 'hasValuesFor' result for the 'example-2' datasource") must_== false  // never set
     database.hasValuesFor("example-3").aka("the 'hasValuesFor' result for the 'example-3' datasource") must_== true
@@ -101,12 +101,12 @@ class RrdDbOpsTest extends Specification with BeforeEach {
   }
 
   private def createRrdFile(definition: RrdDef) {
-    val database = new RrdDb(definition)
+    val database = RrdDb.of(definition)
     database.close()
   }
 
   private def update(file: File, time: Seconds, values: Double*) = {
-    val database = new RrdDb(file)
+    val database = RrdDb.of(file.getAbsolutePath)
     database.createSample().setValues(database, time, values:_*)
     database.close()
   }

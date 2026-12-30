@@ -30,7 +30,7 @@ case class Xml(xml: Elem) {
 
 object Xml {
   def apply(start: Seconds, end: Seconds, hosts: List[Host]): Xml = {
-    val database = new RrdDb(RrdFile.file)
+    val database = RrdDb.of(RrdFile.file.getAbsolutePath)
     val request = database.createFetchRequest(AVERAGE, start, end)
     val sensors = for {
       host   <- hosts
@@ -41,6 +41,7 @@ object Xml {
     request.setFilter(nonEmpty(sensors, database).asJava)
     val data = request.fetchData()
     val xml = data.exportXml()
+    database.close()
     new Xml(XML.loadString(xml))
   }
 

@@ -8,7 +8,7 @@ import bad.robot.temperature.rrd.RrdFile._
 import bad.robot.temperature.rrd.Seconds.now
 import cats.effect.IO
 import org.rrd4j.DsType.GAUGE
-import org.rrd4j.core._
+import org.rrd4j.core.{DsDef, RrdDb, RrdDef}
 import bad.robot.temperature.Files._
 import scala.Double._
 import scala.concurrent.duration.Duration
@@ -28,7 +28,7 @@ case class RrdFile(hosts: List[Host], frequency: Seconds = Duration(30, "seconds
 
     val heartbeat = frequency + Seconds(5)
 
-    val definition = new RrdDef(file, start, frequency)
+    val definition = new RrdDef(file.getAbsolutePath, start.value, frequency.value)
 
     val daily             = Archive(aDay, frequency, frequency)     // = new ArcDef(AVERAGE, 0.5, 1, 2880)
     val weeklyHourAvg     = Archive(aWeek, frequency, anHour)       // = new ArcDef(AVERAGE, 0.5, 120, 168)
@@ -46,7 +46,7 @@ case class RrdFile(hosts: List[Host], frequency: Seconds = Duration(30, "seconds
   }
 
   private def createFile(definition: RrdDef) = {
-    val database = new RrdDb(definition)
+    val database = RrdDb.of(definition)
     database.close()
     Log.info(definition.dump())
   }

@@ -31,7 +31,7 @@ case class RrdUpdate(monitored: List[Host], rrd: File = RrdFile.file) {
 
   private def writeTemperatureAt(time: Seconds, temperatures: List[SensorReading]): Error \/ Unit = {
     fromTryCatchNonFatal {
-      val database = new RrdDb(rrd)
+      val database = RrdDb.of(rrd.getAbsolutePath)
       val sample = database.createSample()
       sample.setValues(database, time, temperatures.map(_.temperature.celsius): _*)
       database.close()

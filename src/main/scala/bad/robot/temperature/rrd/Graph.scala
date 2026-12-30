@@ -50,7 +50,8 @@ object Graph {
       sensor <- 1 to MaxSensors
     } yield s"${host.name}-sensor-$sensor"
 
-    val sensors = all.filter(new RrdDb(RrdFile.file).hasValuesFor)
+    val database = RrdDb.of(RrdFile.file.getAbsolutePath)
+    val sensors = try all.filter(database.hasValuesFor) finally database.close()
     sensors.foreach(name => {
       graph.datasource(name, RrdFile.file, name, AVERAGE)
       graph.line(name, colours.next, name)
