@@ -1,6 +1,6 @@
 package bad.robot.temperature.rrd
 
-import java.io.{BufferedWriter, FileWriter}
+import java.io.{BufferedWriter, File, FileWriter}
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 import bad.robot.temperature.{FileOps, Files, JsonOps, encode}
@@ -33,8 +33,8 @@ case class Xml(xml: Elem) {
 }
 
 object Xml {
-  def apply(start: Seconds, end: Seconds, hosts: List[Host]): Xml = {
-    val database = RrdDb.of(RrdFile.file.getAbsolutePath)
+  def apply(start: Seconds, end: Seconds, hosts: List[Host], file: File = RrdFile.file): Xml = {
+    val database = RrdDb.of(file.getAbsolutePath)
     val request = database.createFetchRequest(AVERAGE, start, end)
     val sensors = for {
       host   <- hosts
