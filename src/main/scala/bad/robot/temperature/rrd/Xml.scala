@@ -1,6 +1,7 @@
 package bad.robot.temperature.rrd
 
 import java.io.{BufferedWriter, FileWriter}
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 import bad.robot.temperature.{FileOps, Files, JsonOps, encode}
 import bad.robot.temperature.rrd.ChartJson._
@@ -16,9 +17,12 @@ case class Xml(xml: Elem) {
   }
 
   def exportJson(filename: String) = {
-    val writer = new BufferedWriter(new FileWriter(Files.path / filename))
-    writer.write(toJson())
-    writer.close()
+    // the file may be being served, so swap in a complete one rather than overwriting it
+    val file = Files.path / filename
+    val partial = Files.path / s"$filename.part"
+    val writer = new BufferedWriter(new FileWriter(partial))
+    try writer.write(toJson()) finally writer.close()
+    java.nio.file.Files.move(partial.toPath, file.toPath, REPLACE_EXISTING)
   }
 
   def toJson(): String = {
