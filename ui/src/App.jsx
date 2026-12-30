@@ -4,6 +4,7 @@ import {assignColours, joinRooms} from './model.js';
 import {Overview} from './views/Overview.jsx';
 import {Dense} from './views/Dense.jsx';
 import {Room} from './views/Room.jsx';
+import {System} from './views/System.jsx';
 
 // Hash routes, as the server only knows real files and /connections is already part of its API
 function useRoute() {
@@ -60,11 +61,13 @@ export function App() {
       <nav aria-label="Views">
         <NavLink to="#/" current={page === '' || page === 'room'}>Overview</NavLink>
         <NavLink to="#/dense" current={page === 'dense'}>Dense</NavLink>
+        <NavLink to="#/system" current={page === 'system'}>System</NavLink>
       </nav>
     </header>
     <main>
       {page === 'dense' ? <Dense {...view}/>
         : page === 'room' ? <Room {...view} name={rest[0]} sensor={rest[1] ? Number(rest[1]) : null}/>
+        : page === 'system' ? <System timezone={timezone} log={rest[0]}/>
         : <Overview {...view}/>}
     </main>
   </div>;
