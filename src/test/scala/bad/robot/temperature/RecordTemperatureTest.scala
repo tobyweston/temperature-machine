@@ -20,12 +20,12 @@ class RecordTemperatureTest extends Specification {
     val input = new TemperatureReader {
       def read = Right(Measurement(Host("A"), time, List(SensorReading("example", Temperature(69.9)))))
     }
-    val output = new TemperatureWriter {
+    object output extends TemperatureWriter {
       var measurements = List[Measurement]()
 
       def write(measurement: Measurement) = {
         this.measurements = measurement :: measurements
-        Right(Unit)
+        Right(())
       }
     }
     RecordTemperature(input, output, null).run()

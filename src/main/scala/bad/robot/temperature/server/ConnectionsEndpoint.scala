@@ -8,14 +8,15 @@ import bad.robot.temperature._
 import cats.data.NonEmptyList
 import cats.effect.IO
 import cats.implicits._
+import org.typelevel.ci._
 import org.http4s._
 import org.http4s.dsl.io._
 
 object ConnectionsEndpoint {
 
-  private implicit val encoder = jsonEncoder[List[Connection]]
+  private implicit val encoder: EntityEncoder[IO, List[Connection]] = jsonEncoder[List[Connection]]
 
-  def apply(connections: Connections, ipAddresses: => NonEmptyList[Option[InetAddress]] = currentIpAddress)(implicit clock: Clock) = HttpService[IO] {
+  def apply(connections: Connections, ipAddresses: => NonEmptyList[Option[InetAddress]] = currentIpAddress)(implicit clock: Clock) = HttpRoutes.of[IO] {
     case GET -> Root / "connections" => {
       Ok(connections.all).map(_.putHeaders(xForwardedHost(ipAddresses)))
     }
@@ -25,8 +26,8 @@ object ConnectionsEndpoint {
     }
   }
 
-  private def xForwardedHost(ipAddresses: NonEmptyList[Option[InetAddress]]): Header = {
-    Header("X-Forwarded-Host", ipAddresses.map(_.fold("unknown")(_.getHostAddress)).mkString_("", ", ", ""))
+  private def xForwardedHost(ipAddresses: NonEmptyList[Option[InetAddress]]): Header.Raw = {
+    Header.Raw(ci"X-Forwarded-Host", ipAddresses.map(_.fold("unknown")(_.getHostAddress)).mkString_("", ", ", ""))
   }
 
 }

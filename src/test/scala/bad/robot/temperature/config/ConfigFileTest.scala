@@ -1,5 +1,6 @@
 package bad.robot.temperature.config
 
+import cats.effect.unsafe.implicits.global
 import java.io.File
 
 import bad.robot.temperature.ConfigurationError

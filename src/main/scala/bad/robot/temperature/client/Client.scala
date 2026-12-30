@@ -8,30 +8,29 @@ import bad.robot.temperature.ds18b20.SensorFile._
 import bad.robot.temperature.rrd.Host
 import bad.robot.temperature.rrd.RrdFile._
 import bad.robot.temperature.task.IOs._
-import cats.implicits._
-import cats.effect.IO
-import fs2.StreamApp._
-import fs2.Stream
+import cats.effect.{ExitCode, IO}
+import cats.syntax.all._
 
 object Client {
 
   private val clientHttpPort = 11900
 
-  private val client: List[SensorFile] => Stream[IO, ExitCode] = sensors => {
+  private def client(sensors: List[SensorFile]): IO[ExitCode] = HttpClient().use { http =>
     for {
-      _        <- Stream.eval(info(s"Initialising client '${Host.local.name}' (with ${sensors.size} of a maximum of $MaxSensors sensors)..."))
-      server   <- Stream.eval(IO(DiscoveryClient.discover))
-      _        <- Stream.eval(info(s"Server discovered on ${server.getHostAddress}, monitoring temperatures..."))
-      _        <- Stream.eval(record(Host.local, sensors, HttpUpload(server, BlazeHttpClient())))
-      exitCode <- ClientsLogHttpServer(clientHttpPort)
-      _        <- Stream.eval(info(s"HTTP Server started to serve logs on http://${InetAddress.getLocalHost.getHostAddress}:$clientHttpPort"))
+      _        <- info(s"Initialising client '${Host.local.name}' (with ${sensors.size} of a maximum of $MaxSensors sensors)...")
+      server   <- IO.blocking(DiscoveryClient.discover)
+      _        <- info(s"Server discovered on ${server.getHostAddress}, monitoring temperatures...")
+      _        <- record(Host.local, sensors, HttpUpload(server, http))
+      exitCode <- ClientsLogHttpServer(clientHttpPort).use { _ =>
+                    info(s"HTTP Server started to serve logs on http://${InetAddress.getLocalHost.getHostAddress}:$clientHttpPort") *> IO.never[ExitCode]
+                  }
     } yield exitCode
   }
 
-  def stream(args: List[String], requestShutdown: IO[Unit]): Stream[IO, ExitCode] = {
+  def run(args: List[String]): IO[ExitCode] = {
     findSensors match {
       case Right(sensors) => client(sensors)
-      case Left(cause)   => Stream.eval(error(cause.message)).flatMap(_ => Stream.emit(ExitCode(1)))
+      case Left(cause)    => error(cause.message).as(ExitCode(1))
     }
   }
 }

@@ -1,5 +1,6 @@
 package bad.robot.temperature.server
 
+import cats.effect.unsafe.implicits.global
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle.SHORT
@@ -48,10 +49,10 @@ class ExportEndpointTest extends Specification {
 
     val UkDateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(SHORT).withLocale(UK).withZone(ZoneId.of("GMT"))
     
-    val request = Request[IO](GET, Uri.uri("/temperatures.csv"))
+    val request = Request[IO](GET, Uri.unsafeFromString("/temperatures.csv"))
     val service = ExportEndpoint(Right(exampleJson), UkDateTimeFormatter)
     val response = service.orNotFound.run(request).unsafeRunSync()
-    response.as[String].unsafeRunSync must_== expectedCsv
+    response.as[String].unsafeRunSync() must_== expectedCsv
     response.status must_== Ok
   }
 

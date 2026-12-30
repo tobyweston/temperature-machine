@@ -1,6 +1,7 @@
 package bad.robot.temperature.rrd
 
 import bad.robot.temperature._
+import bad.robot.temperature.rrd.Series
 import org.specs2.mutable.Specification
 
 import scala.xml.Elem

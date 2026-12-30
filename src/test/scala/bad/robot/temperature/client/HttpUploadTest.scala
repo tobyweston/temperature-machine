@@ -1,13 +1,13 @@
 package bad.robot.temperature.client
 
+import cats.effect.unsafe.implicits.global
 import java.net.InetAddress
 
 import bad.robot.temperature.rrd.{Host, Seconds}
 import bad.robot.temperature.{IpAddress, Measurement, SensorReading, Temperature, UnexpectedError, jsonEncoder}
-import cats.data.Kleisli
-import cats.effect.IO
+import cats.effect.{IO, Resource}
 import org.http4s.Method.PUT
-import org.http4s.client.{DisposableResponse, Client => Http4sClient}
+import org.http4s.client.{Client => Http4sClient}
 import org.http4s.dsl.io._
 import org.http4s.{EntityDecoder, Request}
 import org.specs2.mutable.Specification
@@ -20,9 +20,8 @@ class HttpUploadTest extends Specification {
   
   "Encode a measurement for the wire" >> {
     def encodeMessageViaEntityEncoder(measurement: Measurement): String = {
-      implicit val encoder = jsonEncoder[Measurement]
-      val request: IO[Request[IO]] = Request(PUT).withBody(measurement)
-      EntityDecoder.decodeString(request.unsafeRunSync()).unsafeRunSync()
+      val request = Request[IO](PUT).withEntity(measurement)(jsonEncoder[Measurement])
+      EntityDecoder.decodeText(request).unsafeRunSync()
     }
 
     val measurement = Measurement(Host("example"), Seconds(1509221361), List(SensorReading("28-0115910f5eff", Temperature(19.75))))
@@ -47,10 +46,7 @@ class HttpUploadTest extends Specification {
   "Error response from server" >> {
     val measurement = Measurement(Host("example"), Seconds(1509221361), List(SensorReading("28-0115910f5eff", Temperature(19.75))))
     
-    val error = InternalServerError("I'm an error").map(DisposableResponse(_, IO.pure(())))
-    val willError: Kleisli[IO, Request[IO], DisposableResponse[IO]] = new Kleisli[IO, Request[IO], DisposableResponse[IO]](_ => error)
-    
-    val client = Http4sClient[IO](willError, IO.pure(()))
+    val client = Http4sClient[IO](_ => Resource.eval(InternalServerError("I'm an error")))
 
     val upload = HttpUpload(InetAddress.getLoopbackAddress, client)
     val value = upload.write(measurement)
@@ -64,18 +60,18 @@ class HttpUploadTest extends Specification {
     
     var headers = List[String]()
     
-    val client = Http4sClient[IO](new Kleisli[IO, Request[IO], DisposableResponse[IO]](request => {
-      headers = request.headers.map(_.name.toString()).toList
-      Ok().map(DisposableResponse(_, IO.pure(())))
-    }), IO.pure(()))
+    val client = Http4sClient[IO](request => {
+      headers = request.headers.headers.map(_.name.toString)
+      Resource.eval(Ok())
+    })
 
     val upload = HttpUpload(InetAddress.getLoopbackAddress, client)
     upload.write(measurement)
     
-    headers must_== List(
+    headers must containTheSameElementsAs(List(
       "Content-Type",
       "X-Forwarded-For",
       "Content-Length"
-    )
+    ))
   }
 }

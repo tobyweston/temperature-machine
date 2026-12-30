@@ -100,7 +100,7 @@ class RrdDbOpsTest extends Specification with BeforeEach {
     definition
   }
 
-  private def createRrdFile(definition: RrdDef) {
+  private def createRrdFile(definition: RrdDef): Unit = {
     val database = RrdDb.of(definition)
     database.close()
   }

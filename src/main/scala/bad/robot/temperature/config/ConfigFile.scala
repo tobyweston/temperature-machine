@@ -9,7 +9,7 @@ import bad.robot.temperature.{ConfigurationError, _}
 import cats.effect.IO
 import cats.implicits._
 import com.typesafe.config.{Config, ConfigFactory, ConfigParseOptions}
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 object ConfigFile {
 
@@ -44,9 +44,9 @@ object ConfigFile {
 
   private val required = ConfigParseOptions.defaults().setAllowMissing(false)
 
-  def fromFile(file: File): IO[Config] = IO(ConfigFactory.parseFile(file, required).resolve())
+  def fromFile(file: File): IO[Config] = IO.blocking(ConfigFactory.parseFile(file, required).resolve())
 
-  def fromClasspath(resource: String): IO[Config] = IO(ConfigFactory.parseResources(resource, required).resolve())
+  def fromClasspath(resource: String): IO[Config] = IO.blocking(ConfigFactory.parseResources(resource, required).resolve())
 
   def loadOrWarn(source: IO[Config] = fromFile(file)): IO[Either[ConfigurationError, ConfigFile]] = {
     for {

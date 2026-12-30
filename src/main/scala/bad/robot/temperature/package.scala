@@ -16,7 +16,7 @@ package object temperature {
 
   // NB not implicit as this seems to clash with http4s implicits that are kicking around
   def jsonDecoder[A: Decoder]: EntityDecoder[IO, A] = jsonOf[IO, A]
-  def jsonEncoder[A: Encoder]: EntityEncoder[IO, A] = jsonEncoderWithPrinterOf(spaces2PlatformSpecific)
+  def jsonEncoder[A: Encoder]: EntityEncoder[IO, A] = jsonEncoderWithPrinterOf[IO, A](spaces2PlatformSpecific)
 
   def encode[A: Encoder](a: A): Json = Encoder[A].apply(a)
 
@@ -33,22 +33,15 @@ package object temperature {
   }
 
   private val eol = sys.props("line.separator")
-  val spaces2PlatformSpecific = Printer(
-    preserveOrder = true
-    , dropNullValues = false
+
+  val spaces2PlatformSpecific: Printer = Printer(
+    dropNullValues = false
     , indent = "  "
-    , lbraceLeft = ""
     , lbraceRight = eol
     , rbraceLeft = eol
-    , rbraceRight = ""
-    , lbracketLeft = ""
     , lbracketRight = eol
     , rbracketLeft = eol
-    , rbracketRight = ""
-    , lrbracketsEmpty = ""
-    , arrayCommaLeft = ""
     , arrayCommaRight = eol
-    , objectCommaLeft = ""
     , objectCommaRight = eol
     , colonLeft = " "
     , colonRight = " "
@@ -56,7 +49,7 @@ package object temperature {
 
   implicit class JsonOps(json: Json) {
     /** Pretty print with platform specific line endings, see [[https://github.com/argonaut-io/argonaut/issues/268]] **/
-    def spaces2ps: String = spaces2PlatformSpecific.pretty(json)
+    def spaces2ps: String = spaces2PlatformSpecific.print(json)
   }
 
   implicit class FileOps(file: File) {

@@ -18,7 +18,7 @@ object DiscoveryServer {
 
 class DiscoveryServer extends Runnable {
 
-  def run() {
+  def run(): Unit = {
     try {
       val socket = new DatagramSocket(ServerPort, InetAddress.getByName("0.0.0.0"))
       socket.setBroadcast(true)

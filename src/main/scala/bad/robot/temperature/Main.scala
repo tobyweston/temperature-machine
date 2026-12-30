@@ -5,46 +5,41 @@ import bad.robot.temperature.CommandLineHelp._
 import bad.robot.temperature.client.Client
 import bad.robot.temperature.config.ConfigFile
 import bad.robot.temperature.server.Server
-import cats.effect.IO
-import fs2.StreamApp.ExitCode
-import fs2.{Stream, StreamApp}
+import cats.effect.{ExitCode, IO, IOApp}
+import cats.syntax.all._
 
-object Main extends StreamApp[IO] {
+object Main extends IOApp {
 
-  override def stream(args: List[String], requestShutdown: IO[Unit]): fs2.Stream[IO, ExitCode] = {
+  override def run(args: List[String]): IO[ExitCode] = {
     args match {
       case option :: Nil if List("-v", "--version").contains(option) => printVersion
       case option :: Nil if List("-h", "--help").contains(option)    => printUsage
-      case option :: Nil if List("-i", "--init").contains(option)    => exitAfter(Stream.eval(ConfigFile.initWithUserInput))
-      case Nil                                                       => startupBasedOnConfigFile(requestShutdown)
-      case options                                                   => Stream
-                                                                          .eval(IO(print(s"Invalid option: ${options.mkString(" ")}")))
-                                                                          .flatMap(_ => printUsage)
+      case option :: Nil if List("-i", "--init").contains(option)    => exitAfter(ConfigFile.initWithUserInput)
+      case Nil                                                       => startupBasedOnConfigFile
+      case options                                                   => IO(print(s"Invalid option: ${options.mkString(" ")}")) *> printUsage
     }
   }
 
-  private def startupBasedOnConfigFile(requestShutdown: IO[Unit]) = {
-    def start(config: ConfigFile): IO[Unit] => Stream[IO, ExitCode] = {
+  private def startupBasedOnConfigFile: IO[ExitCode] = {
+    def start(config: ConfigFile): IO[ExitCode] = {
       config.mode match {
-        case "client" => Client.stream(Nil, _)
-        case "server" => Server.stream(config.hosts, _)
-        case mode     => _ => printConfigError(mode)
+        case "client" => Client.run(Nil)
+        case "server" => Server.run(config.hosts)
+        case mode     => printConfigError(mode)
       }
     }
 
-    Stream
-      .eval(ConfigFile.loadOrWarn())
-      .flatMap(_.fold(printErrorAndExit, start(_)(requestShutdown)))
+    ConfigFile.loadOrWarn().flatMap(_.fold(printErrorAndExit, start))
   }
 }
 
 object CommandLineHelp {
 
-  val printErrorAndExit = (cause: ConfigurationError) => exitAfter(Stream.eval(error(cause.message)))
+  val printErrorAndExit: ConfigurationError => IO[ExitCode] = cause => exitAfter(error(cause.message))
 
-  def printVersion = exitAfter(Stream.eval(IO(println(s"${BuildInfo.name} ${BuildInfo.version} (${BuildInfo.latestSha})"))))
+  def printVersion = exitAfter(IO(println(s"${BuildInfo.name} ${BuildInfo.version} (${BuildInfo.latestSha})")))
 
-  def printUsage = exitAfter(Stream.eval(IO(println(
+  def printUsage = exitAfter(IO(println(
     """
       |Usage: temperature-machine [options]
       |
@@ -55,11 +50,11 @@ object CommandLineHelp {
       |
       |Run with no options to start the temperature-machine
       |
-    """.stripMargin))))
+    """.stripMargin)))
 
-  def printConfigError(mode: String) = exitAfter(Stream.eval(error(
+  def printConfigError(mode: String) = exitAfter(error(
     s"""Error in configuration file, 'mode' was set to "$mode" but only "client" or "server" are allowed"""
-  )))
+  ))
 
-  def exitAfter(io: Stream[IO, _]) = io.flatMap(_ => Stream.emit(ExitCode(1)))
+  def exitAfter[A](io: IO[A]): IO[ExitCode] = io.as(ExitCode(1))
 }

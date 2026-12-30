@@ -18,7 +18,7 @@ class DiscoveryServerTest extends Specification {
       val socket = new DatagramSocket()
       pingServerOn(ServerAddressRequestMessage, socket)
 
-      val response = socket.await(30 seconds).map(server => (server.getAddress.getHostAddress, server.payload))
+      val response = socket.await(30.seconds).map(server => (server.getAddress.getHostAddress, server.payload))
       socket.close()
       response must beRight
       response match {
@@ -33,7 +33,7 @@ class DiscoveryServerTest extends Specification {
       val socket = new DatagramSocket()
       pingServerOn("UNKNOWN_MESSAGE", socket)
 
-      val response = socket.await(30 seconds).map(_.payload)
+      val response = socket.await(30.seconds).map(_.payload)
       socket.close()
       response must beRight(UnknownRequestResponseMessage)
     }
@@ -43,7 +43,7 @@ class DiscoveryServerTest extends Specification {
     }
   }
 
-  private def pingServerOn(message: String, socket: DatagramSocket) {
+  private def pingServerOn(message: String, socket: DatagramSocket): Unit = {
     val server = new InetSocketAddress(InetAddress.getLocalHost, 8888)
     val data = message.getBytes
     socket.send(new DatagramPacket(data, data.length, server))

@@ -7,7 +7,7 @@ import bad.robot.temperature.rrd.ChartJson._
 import org.rrd4j.ConsolFun._
 import org.rrd4j.core.RrdDb
 import bad.robot.temperature.Files._
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import scala.xml.{Elem, XML}
 
 case class Xml(xml: Elem) {

@@ -3,6 +3,7 @@ package bad.robot.temperature.rrd
 import java.net.InetAddress
 import java.time.{Instant, ZoneId}
 
+import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto._
 
 object Host {
@@ -16,8 +17,8 @@ object Host {
 
   def local = Host(InetAddress.getLocalHost.getHostName, localUtcOffset, localTimezone)
 
-  implicit val encoder = deriveEncoder[Host]
-  implicit val decoder = deriveDecoder[Host]
+  implicit val encoder: Encoder[Host] = deriveEncoder[Host]
+  implicit val decoder: Decoder[Host] = deriveDecoder[Host]
 
   // another arbitrary constraint of rrd4j; data source names can only be a max of 20 characters
   def trim(name: String) = name.take(20 - "-sensor-x".length)

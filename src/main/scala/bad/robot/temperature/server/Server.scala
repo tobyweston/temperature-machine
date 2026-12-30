@@ -5,15 +5,14 @@ import java.net.InetAddress
 import bad.robot.logging._
 import bad.robot.temperature.Error
 import bad.robot.temperature.CommandLineError
-import bad.robot.temperature.client.{BlazeHttpClient, HttpUpload}
+import bad.robot.temperature.client.{HttpClient, HttpUpload}
 import bad.robot.temperature.ds18b20.SensorFile
 import bad.robot.temperature.ds18b20.SensorFile._
 import bad.robot.temperature.rrd.{Host, Rrd}
 import bad.robot.temperature.task.IOs._
 import bad.robot.temperature.task.TemperatureMachineThreadFactory
-import cats.effect.IO
-import fs2.Stream
-import fs2.StreamApp.ExitCode
+import cats.effect.{ExitCode, IO}
+import cats.syntax.all._
 
 object Server {
 
@@ -24,25 +23,25 @@ object Server {
     } yield ()
   }
 
-  private def http(temperatures: AllTemperatures, connections: Connections)(implicit hosts: List[Host]): Stream[IO, ExitCode] = {
+  private def http(temperatures: AllTemperatures, connections: Connections, onceListening: IO[_])(implicit hosts: List[Host]): IO[ExitCode] = {
     val port = 11900
-    for {
-      server <- HttpServer(port, hosts).asStream(temperatures, connections)
-      _      <- Stream.eval(info(s"HTTP Server started on http://${InetAddress.getLocalHost.getHostAddress}:$port"))
-    } yield server
+    HttpServer(port, hosts).build(temperatures, connections).use { _ =>
+      info(s"HTTP Server started on http://${InetAddress.getLocalHost.getHostAddress}:$port") *> onceListening *> IO.never
+    }
   }
 
-  private def server(temperatures: AllTemperatures, connections: Connections, sensors: List[SensorFile])(implicit hosts: List[Host]): Stream[IO, ExitCode] = {
-    for {
-      _        <- Stream.eval(info("Starting temperature-machine (server mode)..."))
-      _        <- Stream.eval(init(hosts))
-      _        <- Stream.eval(discovery)
-      _        <- Stream.eval(gather(temperatures, Rrd(hosts)))
-      _        <- Stream.eval(record(Host.local, sensors, HttpUpload(InetAddress.getLocalHost, BlazeHttpClient())))
-      _        <- Stream.eval(graphing)
-      _        <- Stream.eval(exportJson)
-      exitCode <- http(temperatures, connections)
-    } yield exitCode
+  private def server(temperatures: AllTemperatures, connections: Connections, sensors: List[SensorFile])(implicit hosts: List[Host]): IO[ExitCode] = {
+    HttpClient().use { client =>
+      for {
+        _        <- info("Starting temperature-machine (server mode)...")
+        _        <- init(hosts)
+        _        <- discovery
+        _        <- gather(temperatures, Rrd(hosts))
+        _        <- graphing
+        _        <- exportJson
+        exitCode <- http(temperatures, connections, record(Host.local, sensors, HttpUpload(InetAddress.getLocalHost, client)))
+      } yield exitCode
+    }
   }
 
   private def extractHosts(args: List[String]): Either[Error, List[Host]] = args match {
@@ -50,7 +49,7 @@ object Server {
     case hosts => Right(hosts.map(host => Host(host)))
   }
 
-  def stream(args: List[String], requestShutdown: IO[Unit]): Stream[IO, ExitCode] = {
+  def run(args: List[String]): IO[ExitCode] = {
     val application = for {
       hosts        <- extractHosts(args)
       sensors      <- findSensors
@@ -60,7 +59,7 @@ object Server {
 
     application match {
       case Right(ok)    => ok
-      case Left(cause) => Stream.eval(error(cause.message)).flatMap(_ => Stream.emit(ExitCode(1)))
+      case Left(cause) => error(cause.message).as(ExitCode(1))
     }
   }
 }

@@ -7,7 +7,7 @@ import bad.robot.temperature.server.DatagramPacketOps
 import bad.robot.temperature.server.DiscoveryServer._
 import bad.robot.temperature.server.Socket._
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import scala.concurrent.duration._
 import scala.language.postfixOps
 

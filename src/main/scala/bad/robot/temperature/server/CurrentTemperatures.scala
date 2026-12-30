@@ -13,7 +13,7 @@ case class CurrentTemperatures(clock: Clock) {
 
   private val temperatures: TrieMap[Host, Measurement] = TrieMap()
 
-  private implicit val implicitClock = clock
+  private implicit val implicitClock: Clock = clock
   
   
   def average: Map[Host, Measurement] = {

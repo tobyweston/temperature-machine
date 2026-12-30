@@ -1,17 +1,14 @@
 package bad.robot.temperature.server
 
+import cats.effect.unsafe.implicits.global
 import java.io._
 
-import bad.robot.logging.info
 import bad.robot.temperature.Files
 import bad.robot.temperature.rrd.Host
 import cats.effect.IO
-import fs2.Scheduler
 import org.http4s.Method.GET
-import org.http4s.client.blaze.BlazeClientConfig._
-import org.http4s.client.blaze._
-//import org.http4s.server.{Server => Http4sServer}
-import org.http4s.{EntityDecoder, Request, Status, Uri}
+import org.http4s.ember.client.EmberClientBuilder
+import org.http4s.{Request, Status, Uri}
 import org.specs2.mutable.Specification
 import org.specs2.specification.AfterAll
 
@@ -19,14 +16,9 @@ import scala.concurrent.duration._
 
 class HttpServerTest extends Specification with AfterAll {
 
-  val server = new HttpServer(0, List(Host("example"))).build(AllTemperatures(), Connections(), new Scheduler() {
-    def scheduleOnce(delay: FiniteDuration)(thunk: => Unit): () => Unit = ???
-
-    def scheduleAtFixedRate(period: FiniteDuration)(thunk: => Unit): () => Unit = ???
-  }).start.unsafeRunSync()
-  val client = Http1Client[IO](config = defaultConfig.copy(idleTimeout = 30 minutes, responseHeaderTimeout = 30 minutes)).unsafeRunSync()
-
-  // todo wait for server to startup, not sure how.
+  // port 0 picks any free port, so a busy port on the build machine can't break (or fool) the test
+  val (server, stopServer) = new HttpServer(0, List(Host("example"))).build(AllTemperatures(), Connections()).allocated.unsafeRunSync()
+  val (client, stopClient) = EmberClientBuilder.default[IO].build.allocated.unsafeRunSync()
 
   "index.html can be loaded" >> {
     assertOk(Request(GET, path("")))
@@ -83,15 +75,14 @@ class HttpServerTest extends Specification with AfterAll {
   }
 
   def assertOk(request: Request[IO]) = {
-    val response = client.fetch(request)(IO.pure(_)).unsafeRunSync
-    if (response.status != Status.Ok) {
-      val body = response.as[String](implicitly, EntityDecoder.text).attempt.unsafeRunSync()
-      println(s"Non-200 body was:\n$body")
-    }
-    response.status must be_==(Status.Ok).eventually(30, 1 minutes)
+    val (status, body) = client.run(request).use(response =>
+      response.body.compile.toVector.map(bytes => (response.status, new String(bytes.toArray, "UTF-8").take(500)))
+    ).timeout(30.seconds).unsafeRunSync()
+    if (status != Status.Ok) println(s"Non-200 body was:\n$body")
+    status must_== Status.Ok
   }
 
-  def path(url: String): Uri = Uri.fromString(s"http://localhost:${server.address.getPort}$url").getOrElse(throw new Exception(s"bad url $url"))
+  def path(url: String): Uri = Uri.unsafeFromString(s"http://localhost:${server.address.getPort}$url")
 
   def maybeCreateJsonFile() = if (!JsonFile.exists) {
     val exampleJson =
@@ -137,12 +128,6 @@ class HttpServerTest extends Specification with AfterAll {
     files.map(_.map(_.getName).toList).getOrElse(List())
   }
 
-  override def afterAll(): Unit = {
-    val shutdown = for {
-      _ <- server.shutdown
-      _ <- info(s"HTTP Server shutting down")
-    } yield ()
-    shutdown.unsafeRunSync
-  }
+  override def afterAll(): Unit = (stopClient *> stopServer).unsafeRunSync()
 
 }

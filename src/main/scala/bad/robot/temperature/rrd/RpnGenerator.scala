@@ -3,7 +3,7 @@ package bad.robot.temperature.rrd
 object RpnGenerator {
 
   sealed abstract case class Aggregator(value: String) {
-    def toRpn(numberOfDataSources: Int) = Stream.iterate(value, numberOfDataSources)(_ => value).mkString(",")
+    def toRpn(numberOfDataSources: Int) = List.fill(numberOfDataSources)(value).mkString(",")
   }
   object Max extends Aggregator("MAX")
   object Min extends Aggregator("MIN")

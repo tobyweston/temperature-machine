@@ -123,7 +123,7 @@ class XmlTest extends Specification {
         |    ]
         |  }
         |]""".stripMargin
-    Xml(xml).toJson must_== json
+    Xml(xml).toJson() must_== json
   }
 
 }

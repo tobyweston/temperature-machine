@@ -8,7 +8,7 @@ import bad.robot.temperature.rrd.Host
 import bad.robot.temperature.rrd.Seconds.{apply => _, _}
 
 import scala.io.Source
-import cats.implicits._
+import cats.syntax.all._
 
 
 object SensorReader {
