@@ -12,28 +12,11 @@
     "test:e2e": "npm run build && node mock/run-e2e.js"
   },
   "dependencies": {
-    "axios": "^0.15.3",
-    "bootstrap": "^3.3.7",
-    "chart.js": "^2.7.2",
-    "font-awesome": "^4.7.0",
-    "moment-timezone": "^0.5.14",
-    "npm": "^5.7.1",
     "preact": "^11.3.0",
-    "react": "^15.6.2",
-    "react-bootstrap": "^0.30.10",
-    "react-bootstrap-timezone-picker": "^1.0.12",
-    "react-burger-menu": "^2.3.0",
-    "react-chartjs-2": "^2.7.0",
-    "react-dom": "^15.6.2",
-    "react-image-lightbox": "^4.6.0",
-    "react-imageloader": "^2.1.0",
-    "react-router-dom": "^4.2.2",
     "uplot": "^1.6.32"
   },
   "devDependencies": {
     "cypress": "^15.11.0",
-    "npm-run-all": "^4.1.2",
-    "react-scripts": "1.1.1",
     "vite": "^8.4.6",
     "ws": "^8.23.4"
   }
