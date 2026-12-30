@@ -3,6 +3,7 @@ import {RANGES, remember, remembered, useHistory, useLive, useTimezone} from './
 import {assignColours, joinRooms} from './model.js';
 import {Overview} from './views/Overview.jsx';
 import {Dense} from './views/Dense.jsx';
+import {Room} from './views/Room.jsx';
 
 // Hash routes, as the server only knows real files and /connections is already part of its API
 function useRoute() {
@@ -22,7 +23,7 @@ function useRoute() {
 }
 
 export function App() {
-  const [page] = useRoute();
+  const [page, ...rest] = useRoute();
   const [rangeId, setRangeId] = useState('24h');
   const [bySensor, setBySensor] = useState(() => remembered('bySensor', false));
   const live = useLive();
@@ -57,12 +58,13 @@ export function App() {
       <a class="name" href="#/">temperature-machine</a>
       <Status live={live}/>
       <nav aria-label="Views">
-        <NavLink to="#/" current={page !== 'dense'}>Overview</NavLink>
+        <NavLink to="#/" current={page === '' || page === 'room'}>Overview</NavLink>
         <NavLink to="#/dense" current={page === 'dense'}>Dense</NavLink>
       </nav>
     </header>
     <main>
       {page === 'dense' ? <Dense {...view}/>
+        : page === 'room' ? <Room {...view} name={rest[0]} sensor={rest[1] ? Number(rest[1]) : null}/>
         : <Overview {...view}/>}
     </main>
   </div>;
