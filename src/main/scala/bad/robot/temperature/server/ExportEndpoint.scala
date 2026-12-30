@@ -9,11 +9,10 @@ import org.http4s.MediaType.`text/csv`
 import org.http4s.dsl.io._
 import org.http4s.headers.{`Content-Disposition`, `Content-Type`}
 
-import scalaz.\/
 
 object ExportEndpoint {
 
-  def apply(json: => Error \/ String, formatter: DateTimeFormatter) = HttpService[IO] {
+  def apply(json: => Either[Error, String], formatter: DateTimeFormatter) = HttpService[IO] {
 
     case GET -> Root / "temperatures.csv" => {
       val csv = JsonToCsv.convert(json, formatter)

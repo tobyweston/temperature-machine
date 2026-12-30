@@ -14,8 +14,6 @@ import bad.robot.temperature.task.TemperatureMachineThreadFactory
 import cats.effect.IO
 import fs2.Stream
 import fs2.StreamApp.ExitCode
-import scalaz.{-\/, \/, \/-}
-import scalaz.syntax.either.ToEitherOps
 
 object Server {
 
@@ -47,9 +45,9 @@ object Server {
     } yield exitCode
   }
 
-  private def extractHosts(args: List[String]): Error \/ List[Host] = args match {
-    case Nil   => CommandLineError().left
-    case hosts => hosts.map(host => Host(host)).right
+  private def extractHosts(args: List[String]): Either[Error, List[Host]] = args match {
+    case Nil   => Left(CommandLineError())
+    case hosts => Right(hosts.map(host => Host(host)))
   }
 
   def stream(args: List[String], requestShutdown: IO[Unit]): Stream[IO, ExitCode] = {
@@ -61,8 +59,8 @@ object Server {
     } yield server(temperatures, connections, sensors)(hosts)
 
     application match {
-      case \/-(ok)    => ok
-      case -\/(cause) => Stream.eval(error(cause.message)).flatMap(_ => Stream.emit(ExitCode(1)))
+      case Right(ok)    => ok
+      case Left(cause) => Stream.eval(error(cause.message)).flatMap(_ => Stream.emit(ExitCode(1)))
     }
   }
 }

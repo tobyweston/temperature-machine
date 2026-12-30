@@ -4,14 +4,13 @@ import java.time.Instant
 import java.time.format.DateTimeFormatterBuilder
 
 import scala.util.parsing.combinator.RegexParsers
-import scalaz.{-\/, \/-}
 
 object LogParser extends RegexParsers {
 
   implicit class ParserResultOps(result: LogParser.ParseResult[LogMessage]) {
-    def toDisjunction() = result match {
-      case Success(log, _)  => \/-(log)
-      case error: NoSuccess => -\/(ParseError(error.toString))
+    def toEither: Either[ParseError, LogMessage] = result match {
+      case Success(log, _)  => Right(log)
+      case error: NoSuccess => Left(ParseError(error.toString))
     }
   }
   

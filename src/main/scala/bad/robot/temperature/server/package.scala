@@ -6,11 +6,10 @@ import cats.effect.IO
 import org.http4s._
 import org.http4s.dsl.io._
 
-import scalaz.\/
 
 package object server {
 
-  implicit class EitherToResponse[A](either: Error \/ A) {
+  implicit class EitherToResponse[A](either: Either[Error, A]) {
     def toHttpResponse(success: A => IO[Response[IO]]): IO[Response[IO]] = {
       either.fold(errors, success)
     }

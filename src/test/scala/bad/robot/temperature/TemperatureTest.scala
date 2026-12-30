@@ -1,6 +1,5 @@
 package bad.robot.temperature
 
-import org.specs2.matcher.DisjunctionMatchers._
 import org.specs2.mutable.Specification
 
 class TemperatureTest extends Specification {
@@ -32,7 +31,7 @@ class TemperatureTest extends Specification {
   "Decode json" >> {
     val temperature = """{ "celsius" : 99.1 }"""
     val result = decodeAsDisjunction[Temperature](temperature)
-    result must be_\/-(Temperature(99.1))
+    result must beRight(Temperature(99.1))
   }
 
 }

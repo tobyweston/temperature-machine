@@ -1,8 +1,7 @@
 package bad.robot.temperature.server
 
+import cats.syntax.either._
 import bad.robot.temperature.{Error, FileError, FileOps, Files}
-import scalaz.\/
-import scalaz.\/.fromTryCatchNonFatal
 
 import scala.io.Source
 
@@ -14,8 +13,8 @@ object JsonFile {
 
   def exists = file.exists()
 
-  def load: Error \/ String = {
-    fromTryCatchNonFatal(Source.fromFile(file).getLines().mkString(sys.props("line.separator"))).leftMap(FileError)
+  def load: Either[Error, String] = {
+    Either.catchNonFatal(Source.fromFile(file).getLines().mkString(sys.props("line.separator"))).left.map(FileError(_))
   }
 
 }

@@ -9,8 +9,6 @@ import org.http4s.circe.{jsonEncoderWithPrinterOf, jsonOf}
 import io.circe.parser._
 import org.http4s.{EntityDecoder, EntityEncoder}
 
-import scalaz.\/
-import scalaz.syntax.std.either._
 
 package object temperature {
 
@@ -23,10 +21,9 @@ package object temperature {
   def encode[A: Encoder](a: A): Json = Encoder[A].apply(a)
 
   // deprecated
-  def decodeAsDisjunction[A: Decoder](value: String): temperature.Error \/ A = {
+  def decodeAsDisjunction[A: Decoder](value: String): Either[temperature.Error, A] = {
     decode(value)
       .leftMap(error => ParseError(error.getMessage))
-      .disjunction
   }
 
   def stackTraceOf(error: Throwable): String = {

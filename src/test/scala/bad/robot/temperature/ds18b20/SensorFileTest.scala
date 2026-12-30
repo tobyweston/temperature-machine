@@ -1,6 +1,5 @@
 package bad.robot.temperature.ds18b20
 
-import org.specs2.matcher.DisjunctionMatchers._
 import org.specs2.mutable.Specification
 
 class SensorFileTest extends Specification {
@@ -29,7 +28,7 @@ class SensorFileTest extends Specification {
 
     sys.props -= "sensor.location"
 
-    result must be_\/-(contain(exactly(
+    result must beRight(contain(exactly(
       new SensorFile("src/test/resources/examples/28-000005e2fdc2/w1_slave"),
       new SensorFile("src/test/resources/examples/28-000005e2fdc3/w1_slave")
     )))
@@ -42,7 +41,7 @@ class SensorFileTest extends Specification {
 
     sys.props -= "sensor.location"
 
-    result must be_-\/
+    result must beLeft
   }
 
 }

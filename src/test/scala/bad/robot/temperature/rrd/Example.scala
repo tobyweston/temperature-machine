@@ -7,7 +7,6 @@ import bad.robot.temperature.{Error, Measurement, SensorReading, Temperature}
 
 import scala.concurrent.duration.Duration
 import scala.util.Random
-import scalaz.{-\/, \/}
 
 object Example extends App {
 
@@ -65,9 +64,9 @@ object Example extends App {
       }
     })
 
-    def handleError(f: => Error \/ Any): Unit = {
+    def handleError(f: => Either[Error, Any]): Unit = {
       f match {
-        case -\/(error) => println(error)
+        case Left(error) => println(error)
         case _          => ()
       }
     }

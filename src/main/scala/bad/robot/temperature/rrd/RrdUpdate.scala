@@ -1,5 +1,6 @@
 package bad.robot.temperature.rrd
 
+import cats.syntax.either._
 import java.io.File
 
 import bad.robot.logging.Log
@@ -7,15 +8,13 @@ import bad.robot.temperature.task.FixedTimeMeasurement
 import bad.robot.temperature.{Error, Measurement, RrdError, SensorReading, Temperature, _}
 import org.rrd4j.core.RrdDb
 
-import scalaz.\/
-import scalaz.\/.fromTryCatchNonFatal
 import bad.robot.temperature.Files._
 
 case class RrdUpdate(monitored: List[Host], rrd: File = RrdFile.file) {
 
   private val NoValues = List().padTo(monitored.size * RrdFile.MaxSensors, SensorReading("Unknown", Temperature(Double.NaN)))
 
-  def apply(measurements: FixedTimeMeasurement): Error \/ List[SensorReading] = {
+  def apply(measurements: FixedTimeMeasurement): Either[Error, List[SensorReading]] = {
     val readings = patched(measurements)
     writeTemperatureAt(measurements.time, readings).map(_ => readings)
   }
@@ -29,13 +28,13 @@ case class RrdUpdate(monitored: List[Host], rrd: File = RrdFile.file) {
     })
   }
 
-  private def writeTemperatureAt(time: Seconds, temperatures: List[SensorReading]): Error \/ Unit = {
-    fromTryCatchNonFatal {
+  private def writeTemperatureAt(time: Seconds, temperatures: List[SensorReading]): Either[Error, Unit] = {
+    Either.catchNonFatal {
       val database = RrdDb.of(rrd.getAbsolutePath)
       val sample = database.createSample()
       sample.setValues(database, time, temperatures.map(_.temperature.celsius): _*)
       database.close()
-    }.leftMap(error => {
+    }.left.map(error => {
       RrdError(messageOrStackTrace(error))
     })
   }

@@ -2,12 +2,11 @@ package bad.robot.temperature
 
 import bad.robot.temperature.task.FixedTimeMeasurement
 
-import scalaz.\/
 
 trait TemperatureWriter {
-  def write(measurement: Measurement): Error \/ Unit
+  def write(measurement: Measurement): Either[Error, Unit]
 }
 
 trait FixedTimeMeasurementWriter {
-  def write(measurement: FixedTimeMeasurement): Error \/ List[SensorReading]
+  def write(measurement: FixedTimeMeasurement): Either[Error, List[SensorReading]]
 }

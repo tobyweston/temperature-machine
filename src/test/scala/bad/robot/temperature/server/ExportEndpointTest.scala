@@ -12,7 +12,6 @@ import org.http4s.implicits._
 import org.http4s.{Request, Uri}
 import org.specs2.mutable.Specification
 
-import scalaz.syntax.either._
 
 class ExportEndpointTest extends Specification {
 
@@ -50,7 +49,7 @@ class ExportEndpointTest extends Specification {
     val UkDateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(SHORT).withLocale(UK).withZone(ZoneId.of("GMT"))
     
     val request = Request[IO](GET, Uri.uri("/temperatures.csv"))
-    val service = ExportEndpoint(exampleJson.right, UkDateTimeFormatter)
+    val service = ExportEndpoint(Right(exampleJson), UkDateTimeFormatter)
     val response = service.orNotFound.run(request).unsafeRunSync()
     response.as[String].unsafeRunSync must_== expectedCsv
     response.status must_== Ok

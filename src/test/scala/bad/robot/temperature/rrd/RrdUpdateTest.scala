@@ -4,7 +4,6 @@ import java.io.File
 
 import bad.robot.temperature.task.FixedTimeMeasurement
 import bad.robot.temperature.{Measurement, RrdError, SensorReading, Temperature}
-import org.specs2.matcher.DisjunctionMatchers._
 import org.specs2.mutable.Specification
 
 import scala.concurrent.duration.Duration
@@ -45,7 +44,7 @@ class RrdUpdateTest extends Specification {
         SensorReading("sensor-2", Temperature(19.9))
       ))
     )))
-    update must be_\/-.like {
+    update must beRight.like {
       case readings => readings.map(nanToZero) must_== NoValues
     }
   }
@@ -60,7 +59,7 @@ class RrdUpdateTest extends Specification {
         SensorReading("sensor-2", Temperature(19.9))
       ))
     )))
-    update must be_\/-.like {
+    update must beRight.like {
       case readings => readings.map(nanToZero) must_== List(
         SensorReading("sensor-1", Temperature(19.8)),
         SensorReading("sensor-2", Temperature(19.9)),
@@ -101,7 +100,7 @@ class RrdUpdateTest extends Specification {
         SensorReading("sensor-4", Temperature(16.9))
       ))
     )))
-    update must be_\/-.like {
+    update must beRight.like {
       case readings => readings.map(nanToZero) must_== List(
         SensorReading("sensor-1", Temperature(19.8)),
         SensorReading("sensor-2", Temperature(19.9)),
@@ -131,7 +130,7 @@ class RrdUpdateTest extends Specification {
         SensorReading("sensor-2", Temperature(19.9))
       ))
     )))
-    update must be_-\/.like {
+    update must beLeft.like {
       case RrdError(message) => message must contain("Could not open")
     }
   }

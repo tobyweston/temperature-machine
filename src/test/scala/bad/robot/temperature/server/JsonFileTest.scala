@@ -2,7 +2,6 @@ package bad.robot.temperature.server
 
 import java.io.{BufferedWriter, FileWriter}
 
-import org.specs2.matcher.DisjunctionMatchers.be_\/-
 import org.specs2.mutable.Specification
 
 class JsonFileTest extends Specification {
@@ -32,7 +31,7 @@ class JsonFileTest extends Specification {
 
   "Load a file" >> {
     createFile()
-    JsonFile.load must be_\/-(exampleJson)
+    JsonFile.load must beRight(exampleJson)
   }
   
   private def createFile() = {

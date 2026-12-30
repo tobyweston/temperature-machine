@@ -3,7 +3,6 @@ package bad.robot.temperature.rrd
 import java.net.InetAddress
 
 import bad.robot.temperature._
-import org.specs2.matcher.DisjunctionMatchers.be_\/-
 import org.specs2.mutable.Specification
 
 class HostTest extends Specification {
@@ -39,7 +38,7 @@ class HostTest extends Specification {
 
   "Decode Json (what happens if a UTC offset isn't supplied?)" >> {
     val json = """{ "name" : "local" }"""
-    decodeAsDisjunction[Host](json) must be_\/-(Host("local", utcOffset = None, timezone = None))
+    decodeAsDisjunction[Host](json) must beRight(Host("local", utcOffset = None, timezone = None))
   }
   
 }

@@ -10,7 +10,7 @@ case class RecordTemperature(input: TemperatureReader, output: TemperatureWriter
 
   def run(): Unit = {
     input.read.fold(onError(log), measurement => {
-      output.write(measurement).leftMap(onError(log)); ()
+      output.write(measurement).left.foreach(onError(log))
     })
   }
 }
@@ -24,9 +24,9 @@ case class RecordTemperature(input: TemperatureReader, output: TemperatureWriter
   */
 case class RecordTemperatures(temperatures: AllTemperatures, output: FixedTimeMeasurementWriter, log: Logger) extends Runnable {
   def run(): Unit = {
-    val measurements = FixedTimeMeasurement.measurementsAtPointInTime(temperatures.drainPartially(Seconds.now))
+    val measurements = FixedTimeMeasurement.measurementsAtPointInTime(temperatures.drainPartially(Seconds.now()))
     measurements.foreach(measurement =>
-      output.write(measurement).leftMap(error => log.error(s"Error writing ${measurement.hosts.map(_.name).mkString(", ")}: ${error.toString}"))
+      output.write(measurement).left.foreach(error => log.error(s"Error writing ${measurement.hosts.map(_.name).mkString(", ")}: ${error.toString}"))
     )
   }
 

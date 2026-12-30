@@ -8,19 +8,17 @@ import bad.robot.temperature.rrd.Host
 import bad.robot.temperature.rrd.Seconds.{apply => _, _}
 
 import scala.io.Source
-import scalaz.Scalaz._
-import scalaz.\/
-import scalaz.\/._
+import cats.implicits._
 
 
 object SensorReader {
 
   def apply(host: Host, files: List[SensorFile]) = new SensorReader(host, files)
 
-  private val toReading: SensorFile => Error \/ SensorReading = file => {
+  private val toReading: SensorFile => Either[Error, SensorReading] = file => {
     for {
-      source      <- fromTryCatchNonFatal(Source.fromFile(file)).leftMap(FileError)
-      data        <- closingAfterUse(source)(_.getLines().toList).headOption.toRightDisjunction(UnexpectedError("Problem reading file, is it empty?"))
+      lines       <- Either.catchNonFatal(closingAfterUse(Source.fromFile(file))(_.getLines().toList)).leftMap(FileError(_))
+      data        <- lines.headOption.toRight(UnexpectedError("Problem reading file, is it empty?"))
       temperature <- Parser.parse(data)
     } yield SensorReading(file.getParentFile.getName, temperature)
   }
@@ -29,11 +27,11 @@ object SensorReader {
 
 class SensorReader(host: Host, sensors: List[SensorFile]) extends TemperatureReader {
 
-  def read: Error \/ Measurement = {
+  def read: Either[Error, Measurement] = {
     for {
-      files         <- sensors.toNel.toRightDisjunction(FailedToFindFile(BaseFolder))
-      temperatures  <- files.map(toReading).sequenceU
-    } yield Measurement(host, now(), temperatures.toList)
+      files         <- Either.cond(sensors.nonEmpty, sensors, FailedToFindFile(BaseFolder))
+      temperatures  <- files.traverse(toReading)
+    } yield Measurement(host, now(), temperatures)
   }
 
 }

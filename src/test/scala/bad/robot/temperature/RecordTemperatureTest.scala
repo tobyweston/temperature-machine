@@ -10,7 +10,6 @@ import org.apache.logging.log4j.core.{LogEvent, LoggerContext}
 import org.apache.logging.log4j.{Level, LogManager}
 import org.specs2.mutable.Specification
 
-import scalaz.{-\/, \/-}
 
 class RecordTemperatureTest extends Specification {
   
@@ -19,14 +18,14 @@ class RecordTemperatureTest extends Specification {
   "Take a measurement and write it out" >> {
     val time = Seconds.now()
     val input = new TemperatureReader {
-      def read = \/-(Measurement(Host("A"), time, List(SensorReading("example", Temperature(69.9)))))
+      def read = Right(Measurement(Host("A"), time, List(SensorReading("example", Temperature(69.9)))))
     }
     val output = new TemperatureWriter {
       var measurements = List[Measurement]()
 
       def write(measurement: Measurement) = {
         this.measurements = measurement :: measurements
-        \/-(Unit)
+        Right(Unit)
       }
     }
     RecordTemperature(input, output, null).run()
@@ -35,7 +34,7 @@ class RecordTemperatureTest extends Specification {
 
   "Fail to take a measurement" >> {
     val input = new TemperatureReader {
-      def read = -\/(UnexpectedError("whatever"))
+      def read = Left(UnexpectedError("whatever"))
     }
     val output = new TemperatureWriter {
       def write(measurement: Measurement) = ???
@@ -53,10 +52,10 @@ class RecordTemperatureTest extends Specification {
 
   "Take a measurement but fail to write it" >> {
     val input = new TemperatureReader {
-      def read = \/-(Measurement(Host("A"), Seconds.now(), List(SensorReading("example", Temperature(69.9)))))
+      def read = Right(Measurement(Host("A"), Seconds.now(), List(SensorReading("example", Temperature(69.9)))))
     }
     val output = new TemperatureWriter {
-      def write(measurement: Measurement) = -\/(UnexpectedError("whatever trevor"))
+      def write(measurement: Measurement) = Left(UnexpectedError("whatever trevor"))
     }
 
     val logger = LogManager.getRootLogger

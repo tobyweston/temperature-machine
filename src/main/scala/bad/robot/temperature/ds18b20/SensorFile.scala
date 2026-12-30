@@ -4,8 +4,6 @@ import java.io.{File, FileFilter}
 
 import bad.robot.temperature.{Error, FailedToFindFile, FileOps}
 
-import scalaz.\/
-import scalaz.syntax.either.ToEitherOps
 
 object SensorFile {
 
@@ -17,12 +15,12 @@ object SensorFile {
     def accept(file: File): Boolean = function(file)
   }
 
-  def findSensors: Error \/ List[SensorFile] = {
+  def findSensors: Either[Error, List[SensorFile]] = {
     val location = sys.props.getOrElse("sensor.location", BaseFolder)
 
     SensorFile.find(location) match {
-      case Nil     => FailedToFindFile(location).left
-      case sensors => sensors.right
+      case Nil     => Left(FailedToFindFile(location))
+      case sensors => Right(sensors)
     }
   }
 

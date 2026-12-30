@@ -13,7 +13,6 @@ import org.http4s.{Request, Uri}
 import org.specs2.mutable.Specification
 
 import scala.concurrent.duration.FiniteDuration
-import scalaz.{\/, \/-}
 
 object Requests {
   val Put: String => Request[IO] = (body) => Request[IO](PUT, Uri(path = s"temperature")).withBody(body).unsafeRunSync
@@ -29,7 +28,7 @@ class TemperatureEndpointTest extends Specification {
   }
 
   "Put some temperature data" >> {
-    val service = TemperatureEndpoint(scheduler, stubReader(\/-(List())), AllTemperatures(), Connections())
+    val service = TemperatureEndpoint(scheduler, stubReader(Right(List())), AllTemperatures(), Connections())
     val measurement = """{
                          |  "host" : {
                          |    "name" : "localhost",
@@ -51,7 +50,7 @@ class TemperatureEndpointTest extends Specification {
   }
 
   "Bad json when writing sensor data" >> {
-    val service = TemperatureEndpoint(scheduler, stubReader(\/-(List())), AllTemperatures(), Connections())
+    val service = TemperatureEndpoint(scheduler, stubReader(Right(List())), AllTemperatures(), Connections())
     val request: Request[IO] = Put("bad json")
     val response = service.orNotFound.run(request).unsafeRunSync
     response must haveStatus(org.http4s.Status.BadRequest)
@@ -107,7 +106,7 @@ class TemperatureEndpointTest extends Specification {
                          |}""".stripMargin
 
 
-    val service = TemperatureEndpoint(scheduler, stubReader(\/-(List())), AllTemperatures(), Connections())
+    val service = TemperatureEndpoint(scheduler, stubReader(Right(List())), AllTemperatures(), Connections())
     service.orNotFound.run(Request[IO](DELETE, Uri.uri("/temperatures"))).unsafeRunSync
     service.orNotFound.run(Put(measurement1)).unsafeRunSync
     service.orNotFound.run(Put(measurement2)).unsafeRunSync
@@ -218,7 +217,7 @@ class TemperatureEndpointTest extends Specification {
                          |}""".stripMargin
 
 
-    val service = TemperatureEndpoint(scheduler, stubReader(\/-(List())), AllTemperatures(), Connections())
+    val service = TemperatureEndpoint(scheduler, stubReader(Right(List())), AllTemperatures(), Connections())
     service.orNotFound.run(Request[IO](DELETE, Uri.uri("/temperatures"))).unsafeRunSync
     service.orNotFound.run(Put(measurement1)).unsafeRunSync
     service.orNotFound.run(Put(measurement2)).unsafeRunSync
@@ -266,11 +265,11 @@ class TemperatureEndpointTest extends Specification {
                                       |}""".stripMargin
   }
   
-  def stubReader(result: Error \/ List[SensorReading]) = new TemperatureReader {
-    def read: Error \/ Measurement = result.map(x => Measurement(Host("A"), Seconds.now(), x))
+  def stubReader(result: Either[Error, List[SensorReading]]) = new TemperatureReader {
+    def read: Either[Error, Measurement] = result.map(x => Measurement(Host("A"), Seconds.now(), x))
   }
 
-  def stubWriter(result: Error \/ Unit) = new TemperatureWriter {
+  def stubWriter(result: Either[Error, Unit]) = new TemperatureWriter {
     def write(measurement: Measurement) = result
   }
 

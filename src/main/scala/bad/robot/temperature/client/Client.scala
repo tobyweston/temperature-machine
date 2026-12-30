@@ -12,7 +12,6 @@ import cats.implicits._
 import cats.effect.IO
 import fs2.StreamApp._
 import fs2.Stream
-import scalaz.{-\/, \/-}
 
 object Client {
 
@@ -31,8 +30,8 @@ object Client {
 
   def stream(args: List[String], requestShutdown: IO[Unit]): Stream[IO, ExitCode] = {
     findSensors match {
-      case \/-(sensors) => client(sensors)
-      case -\/(cause)   => Stream.eval(error(cause.message)).flatMap(_ => Stream.emit(ExitCode(1)))
+      case Right(sensors) => client(sensors)
+      case Left(cause)   => Stream.eval(error(cause.message)).flatMap(_ => Stream.emit(ExitCode(1)))
     }
   }
 }

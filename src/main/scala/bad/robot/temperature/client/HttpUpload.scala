@@ -12,7 +12,6 @@ import org.http4s.client.{Client => Http4sClient}
 import org.http4s.dsl.io._
 import org.http4s.headers.`X-Forwarded-For`
 import org.http4s.{Uri, _}
-import scalaz.{-\/, \/, \/-}
 
 import scala.collection.JavaConverters._
 
@@ -22,7 +21,7 @@ case class HttpUpload(address: InetAddress, client: Http4sClient[IO]) extends Te
 
   private val decoder = EntityDecoder.text[IO]
   
-  def write(measurement: Measurement): Error \/ Unit = {
+  def write(measurement: Measurement): Either[Error, Unit] = {
     val uri = Uri(
       scheme = Some(Scheme.http),
       authority = Some(Authority(host = IPv4(address.getHostAddress), port = Some(11900))),
@@ -31,14 +30,13 @@ case class HttpUpload(address: InetAddress, client: Http4sClient[IO]) extends Te
 
     val request: IO[Request[IO]] = PUT.apply(uri, measurement, `X-Forwarded-For`(currentIpAddress))
 
-    val fetch: IO[Error \/ Unit] = client.fetch(request) {
-      case Successful(_) => IO.pure(\/-(()))
-      case error @ _     => IO(-\/(UnexpectedError(s"Failed to PUT temperature data to ${uri.renderString}, response was ${error.status}: ${error.as[String](implicitly, decoder).attempt.unsafeRunSync}")))
+    val fetch: IO[Either[Error, Unit]] = client.fetch(request) {
+      case Successful(_) => IO.pure(Right(()))
+      case error @ _     => IO(Left(UnexpectedError(s"Failed to PUT temperature data to ${uri.renderString}, response was ${error.status}: ${error.as[String](implicitly, decoder).attempt.unsafeRunSync}")))
     }
 
-    // why no leftMap?
     fetch.attempt.map {
-      case Left(t)      => -\/(UnexpectedError(s"Failed attempting to connect to $address to send $measurement\n\nError was: $t"))
+      case Left(t)      => Left(UnexpectedError(s"Failed attempting to connect to $address to send $measurement\n\nError was: $t"))
       case Right(value) => value
     }.unsafeRunSync()
   }

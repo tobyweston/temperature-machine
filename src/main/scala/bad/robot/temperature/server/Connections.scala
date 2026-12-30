@@ -8,7 +8,6 @@ import bad.robot.temperature.{Error, IpAddress}
 import org.http4s.headers.`X-Forwarded-For`
 
 import scala.collection.concurrent.TrieMap
-import scalaz.{\/, \/-}
 
 object Connections {
   def apply(): Connections = new Connections()
@@ -17,8 +16,8 @@ object Connections {
 class Connections {
   private val connections: TrieMap[Connection, Instant] = TrieMap()
 
-  def update(host: Host, forwardedFor: Option[`X-Forwarded-For`]): Error \/ Unit = {
-    \/-(forwardedFor.foreach(ip => connections.put(Connection(host, IpAddress(ip.value)), Instant.now)))
+  def update(host: Host, forwardedFor: Option[`X-Forwarded-For`]): Either[Error, Unit] = {
+    Right(forwardedFor.foreach(ip => connections.put(Connection(host, IpAddress(ip.value)), Instant.now)))
   }
 
   def all = connections.keys.toList

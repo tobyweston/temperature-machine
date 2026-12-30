@@ -5,7 +5,6 @@ import bad.robot.temperature.ErrorOnTemperatureSpike.DefaultBarrier
 
 import scala.collection.concurrent.TrieMap
 import scala.util.{Failure, Success, Try}
-import scalaz.{-\/, \/}
 
 object ErrorOnTemperatureSpike {
 
@@ -47,7 +46,7 @@ class ErrorOnTemperatureSpike(delegate: TemperatureWriter, barrier: Barrier = De
 
   private val temperatures: TrieMap[String, Temperature] = TrieMap()
 
-  def write(measurement: Measurement): Error \/ Unit = {
+  def write(measurement: Measurement): Either[Error, Unit] = {
 
     val spiked = measurement.temperatures.flatMap(current => {
       temperatures.get(current.name) match {
@@ -57,7 +56,7 @@ class ErrorOnTemperatureSpike(delegate: TemperatureWriter, barrier: Barrier = De
     })
 
     if (spiked.nonEmpty) {
-      -\/(SensorSpikeError(spiked))
+      Left(SensorSpikeError(spiked))
     } else {
       measurement.temperatures.foreach(current => temperatures.update(current.name, current.temperature))
       delegate.write(measurement)

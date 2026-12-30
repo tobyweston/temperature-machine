@@ -1,13 +1,11 @@
 package bad.robot.temperature
 
 import bad.robot.temperature.rrd.{Host, Seconds}
-import org.specs2.matcher.DisjunctionMatchers._
 import org.specs2.matcher.MatchResult
 import org.specs2.mutable.Specification
 import org.specs2.specification.AfterAll
 
 import scala.Double._
-import scalaz.{\/, \/-}
 
 class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
 
@@ -29,7 +27,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.4)))))
     writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(21.6)))))
-    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(51.1))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(51.1))))) must beLeft.like(SensorError)
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))),
       Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.4)))),
@@ -43,11 +41,11 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))))
     writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(21.6)))))
     writer.write(Measurement(Host("example"), Seconds(5), List(SensorReading("A", Temperature(21.1)))))
-    writer.write(Measurement(Host("example"), Seconds(7), List(SensorReading("A", Temperature(51.6))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(7), List(SensorReading("A", Temperature(51.6))))) must beLeft.like(SensorError)
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("B", Temperature(31.4)))))
     writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("B", Temperature(31.1)))))
     writer.write(Measurement(Host("example"), Seconds(6), List(SensorReading("B", Temperature(31.4)))))
-    writer.write(Measurement(Host("example"), Seconds(8), List(SensorReading("B", Temperature(51.1))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(8), List(SensorReading("B", Temperature(51.1))))) must beLeft.like(SensorError)
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))),
       Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(21.6)))),
@@ -64,9 +62,9 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.4)))))
     writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(21.6)))))
-    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(51.1))))) must be_-\/.like(SensorError)
-    writer.write(Measurement(Host("example"), Seconds(5), List(SensorReading("A", Temperature(51.2))))) must be_-\/.like(SensorError)
-    writer.write(Measurement(Host("example"), Seconds(6), List(SensorReading("A", Temperature(51.5))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(51.1))))) must beLeft.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(5), List(SensorReading("A", Temperature(51.2))))) must beLeft.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(6), List(SensorReading("A", Temperature(51.5))))) must beLeft.like(SensorError)
     writer.write(Measurement(Host("example"), Seconds(7), List(SensorReading("A", Temperature(21.7)))))
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))),
@@ -82,7 +80,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.4)))))
     writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(21.6)))))
-    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(1.1))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(1.1))))) must beLeft.like(SensorError)
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))),
       Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.4)))),
@@ -96,7 +94,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(0.5)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(0.5)))))
     writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(0.4))))) 
-    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(-0.7))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(-0.7))))) must beLeft.like(SensorError)
     writer.write(Measurement(Host("example"), Seconds(5), List(SensorReading("A", Temperature(0.4)))))
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(0.5)))),
@@ -110,7 +108,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     val delegate = new StubWriter
     val writer = new ErrorOnTemperatureSpike(delegate)
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(0.0)))))
-    writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(32.625))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(32.625))))) must beLeft.like(SensorError)
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(0.0))))
     )
@@ -120,7 +118,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     val delegate = new StubWriter
     val writer = new ErrorOnTemperatureSpike(delegate)
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(32.625)))))
-    writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(0.0))))) must be_-\/.like(SensorError)
+    writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(0.0))))) must beLeft.like(SensorError)
     delegate.temperatures must_== List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(32.625))))
     )
@@ -131,7 +129,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     val writer = new ErrorOnTemperatureSpike(delegate)
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.6)))))
-    writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(51.1))))) must be_-\/.like {
+    writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(51.1))))) must beLeft.like {
       case e: SensorSpikeError => e.message must_==
         """An unexpected spike was encountered on:
           | sensor(s)             : A
@@ -146,7 +144,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     val writer = new ErrorOnTemperatureSpike(delegate)
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A1", Temperature(21.1)), SensorReading("A2", Temperature(21.3)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("B1", Temperature(21.6)), SensorReading("B2", Temperature(21.8)))))
-    writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A1", Temperature(51.4)), SensorReading("A2", Temperature(51.1))))) must be_-\/.like {
+    writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A1", Temperature(51.4)), SensorReading("A2", Temperature(51.1))))) must beLeft.like {
       case e: SensorSpikeError => e.message must_==
         """An unexpected spike was encountered on:
           | sensor(s)             : A1, A2
@@ -161,7 +159,7 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
     val writer = new ErrorOnTemperatureSpike(delegate)
     writer.write(Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))))
     writer.write(Measurement(Host("example"), Seconds(2), List(SensorReading("A", Temperature(21.6)))))
-    writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(NaN))))) must be_\/- 
+    writer.write(Measurement(Host("example"), Seconds(3), List(SensorReading("A", Temperature(NaN))))) must beRight 
     writer.write(Measurement(Host("example"), Seconds(4), List(SensorReading("A", Temperature(21.8)))))
     delegate.temperatures must containAllOf(List(
       Measurement(Host("example"), Seconds(1), List(SensorReading("A", Temperature(21.1)))),
@@ -180,9 +178,9 @@ class ErrorOnTemperatureSpikeTest extends Specification with AfterAll {
   class StubWriter extends TemperatureWriter {
     var temperatures: List[Measurement] = List()
 
-    def write(measurement: Measurement): \/[Error, Unit] = {
+    def write(measurement: Measurement): Either[Error, Unit] = {
       temperatures = temperatures :+ measurement
-      \/-(())
+      Right(())
     }
   }
 

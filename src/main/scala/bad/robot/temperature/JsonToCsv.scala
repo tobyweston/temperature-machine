@@ -9,7 +9,6 @@ import java.util.Locale
 
 import io.circe.Decoder
 
-import scalaz.\/
 
 object JsonToCsv {
 
@@ -17,7 +16,7 @@ object JsonToCsv {
  
   val DefaultTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(SHORT).withLocale(Locale.getDefault).withZone(systemDefault())
   
-  def convert(json: => Error \/ String, formatter: DateTimeFormatter): Error \/ String = {
+  def convert(json: => Either[Error, String], formatter: DateTimeFormatter): Either[Error, String] = {
     for {
       string <- json
       series <- decodeAsDisjunction[List[Series]](string)

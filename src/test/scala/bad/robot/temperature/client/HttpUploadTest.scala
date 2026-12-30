@@ -10,7 +10,6 @@ import org.http4s.Method.PUT
 import org.http4s.client.{DisposableResponse, Client => Http4sClient}
 import org.http4s.dsl.io._
 import org.http4s.{EntityDecoder, Request}
-import org.specs2.matcher.DisjunctionMatchers._
 import org.specs2.mutable.Specification
 
 class HttpUploadTest extends Specification {
@@ -55,7 +54,7 @@ class HttpUploadTest extends Specification {
 
     val upload = HttpUpload(InetAddress.getLoopbackAddress, client)
     val value = upload.write(measurement)
-    value must be_-\/.like {
+    value must beLeft.like {
       case UnexpectedError("""Failed to PUT temperature data to http://127.0.0.1:11900/temperature, response was 500 Internal Server Error: Right(I'm an error)""") => ok
     }
   }
