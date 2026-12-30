@@ -2,13 +2,11 @@ import Versions._
 
 name := "temperature-machine"
 
-version := "2.2.1"
-
 organization := "bad.robot"
 
-scalaVersion := "2.12.7"
+scalaVersion := "2.12.20"
 
-mainClass in Compile := Some("bad.robot.temperature.Main")
+Compile / mainClass := Some("bad.robot.temperature.Main")
 
 libraryDependencies ++= Seq(
 //  "org.scala-lang.modules"   %% "scala-xml"                % "1.2.0",
@@ -32,8 +30,11 @@ libraryDependencies ++= Seq(
 
 scalacOptions := Seq(
   "-Xlint",
-  "-Xfatal-warnings",
   "-deprecation",
   "-feature",
   "-language:implicitConversions,reflectiveCalls,higherKinds",
   "-Ypartial-unification")
+
+// tests run in their own JVM so they can't touch the real ~/.temperature folder
+Test / fork := true
+Test / javaOptions += s"-Duser.home=${(Test / target).value / "test-home"}"

@@ -6,16 +6,16 @@ packageSummary := "temperature data logger based on the DS18B20 sensor"
 
 packageDescription := """Homebrew temperature data logger based on the DS18B20 sensor."""
 
-debianPackageDependencies in Debian ++= Seq("openjdk-8-jdk")
+Debian / debianPackageDependencies ++= Seq("openjdk-8-jdk")
 
 
 // don't package JavaDoc or source
-mappings in (Compile, packageDoc) := Seq()
-mappings in (Compile, packageSrc) := Seq()
+Compile / packageDoc / mappings := Seq()
+Compile / packageSrc / mappings := Seq()
 
 // todo add a mapping from /var/log/temperature-machine/xxx.log to symlink /home/pi/.temperature/temperature-machine.log
 
-daemonUser in Linux := "pi"
+Linux / daemonUser := "pi"
 
 linuxPackageMappings := {
   val mappings = linuxPackageMappings.value

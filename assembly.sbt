@@ -1,16 +1,13 @@
+assembly / assemblyJarName := s"${name.value}-${version.value}.jar"
 
-assemblyJarName in assembly := s"${name.value}-${version.value}.jar"
-
-// fixes https://github.com/tobyweston/temperature-machine/issues/39
-assemblyMergeStrategy in assembly := {
-  case PathList(xs @ _*) if xs.last == "module-info.class" => MergeStrategy.first
+assembly / assemblyMergeStrategy := {
+  case PathList(xs @ _*) if xs.last == "module-info.class" => MergeStrategy.discard
+  // log4j needs its plugin descriptors merged to work from a single jar
+  case PathList("META-INF", "org", "apache", "logging", xs @ _*) => MergeStrategy.first
   case x =>
-    val oldStrategy = (assemblyMergeStrategy in assembly).value
+    val oldStrategy = (assembly / assemblyMergeStrategy).value
     oldStrategy(x)
 }
 
-// Remove ScalaDoc generation
-sources in(Compile, doc) := Seq.empty
-publishArtifact in(Compile, packageDoc) := false
-
-addArtifact(artifact in(Compile, assembly), assembly)
+Compile / doc / sources := Seq.empty
+Compile / packageDoc / publishArtifact := false

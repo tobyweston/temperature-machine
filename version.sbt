@@ -2,7 +2,9 @@ import scala.sys.process._
 
 val latestSha = settingKey[String]("latest-sha")
 
-latestSha in ThisBuild := "git rev-parse HEAD".lineStream_!.head.take(6)
+ThisBuild / latestSha := "git rev-parse HEAD".!!.trim.take(6)
+
+version := "2.2.1"
 
 lazy val root = (project in file(".")).
   enablePlugins(BuildInfoPlugin).
