@@ -1,22 +1,15 @@
 {
   "name": "temperature-machine-ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "devDependencies": {
-    "cypress": "^2.1.0",
-    "npm-run-all": "^4.1.2",
-    "react-scripts": "1.1.1",
-    "vite": "^8.4.6",
-    "ws": "^8.23.4"
-  },
-  "proxy": {
-    "/": {
-      "target": "http://localhost:11900"
-    },
-    "/temperatures/live": {
-      "target": "ws://localhost:11900",
-      "ws": true
-    }
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "build": "vite build",
+    "mock": "node mock/server.js",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test test/*.test.js",
+    "test:e2e": "npm run build && node mock/run-e2e.js"
   },
   "dependencies": {
     "axios": "^0.15.3",
@@ -37,16 +30,11 @@
     "react-router-dom": "^4.2.2",
     "uplot": "^1.6.32"
   },
-  "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "run-p --race start cypress:run",
-    "eject": "react-scripts eject",
-    "cypress:open": "cypress open",
-    "cypress:run": "cypress run",
-    "start:new": "vite",
-    "build:new": "vite build",
-    "mock": "node mock/server.js",
-    "test:unit": "node --test test/*.test.js"
+  "devDependencies": {
+    "cypress": "^15.11.0",
+    "npm-run-all": "^4.1.2",
+    "react-scripts": "1.1.1",
+    "vite": "^8.4.6",
+    "ws": "^8.23.4"
   }
 }
