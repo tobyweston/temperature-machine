@@ -59,7 +59,11 @@ object IOs {
 
   def exportJson(implicit hosts: List[Host]) = {
     val executor = newSingleThreadScheduledExecutor(TemperatureMachineThreadFactory("json-export-thread"))
-    IO(executor.schedule(100 seconds, JsonExport(24 hours)))
+    for {
+      _ <- IO(executor.schedule(100 seconds, JsonExport(24 hours)))
+      _ <- IO(executor.schedule(1 hour, JsonExport(7 days, "temperature-7-days.json")))
+      _ <- IO(executor.schedule(2 hours, JsonExport(30 days, "temperature-30-days.json")))
+    } yield ()
   }
 
 }
