@@ -30,18 +30,6 @@ linuxPackageMappings := {
   }
 }
 
-// filter out jar files from the list of generated files
-mappings in Universal := (mappings in Universal).value.
-  filter {
-    case (_, name) => !name.endsWith(".jar")
-  }
-
-// append the proguard jar file
-mappings in Universal ++= (proguard in Proguard).value.map(jar => jar -> ("lib/" + jar.getName))
-
-// point the classpath to the output from the proguard task
-scriptClasspath := (proguard in Proguard).value.map(jar => jar.getName)
-
 // add some custom stuff to the startup scripts (explains why getIpAddress isn't required in application.ini)
 bashScriptExtraDefines ++= IO.readLines(sourceDirectory.value / "universal" / "conf" / "find_ip.sh")
 bashScriptExtraDefines += """addJava "-Djava.rmi.server.hostname=$(getIpAddress)""""
