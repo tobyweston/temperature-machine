@@ -6,7 +6,7 @@ packageSummary := "temperature data logger based on the DS18B20 sensor"
 
 packageDescription := """Homebrew temperature data logger based on the DS18B20 sensor."""
 
-Debian / debianPackageDependencies ++= Seq("openjdk-8-jdk")
+Debian / debianPackageDependencies := Seq("java11-runtime-headless")
 
 
 // don't package JavaDoc or source

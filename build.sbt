@@ -26,7 +26,9 @@ libraryDependencies ++= Seq(
   "org.specs2"               %% "specs2-core"              % "3.9.5" % "test"
 )
 
+// Java 11 is the newest runtime available for the ARMv6 Raspberry Pi Zero
 scalacOptions := Seq(
+  "-release", "11",
   "-Xlint",
   "-deprecation",
   "-feature",
