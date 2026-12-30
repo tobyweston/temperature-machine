@@ -4,7 +4,7 @@ name := "temperature-machine"
 
 organization := "bad.robot"
 
-scalaVersion := "2.13.18"
+scalaVersion := "3.3.9"
 
 Compile / mainClass := Some("bad.robot.temperature.Main")
 
@@ -28,12 +28,12 @@ libraryDependencies ++= Seq(
   "org.specs2"               %% "specs2-core"              % "4.23.0" % Test
 )
 
-// Java 11 is the newest runtime available for the ARMv6 Raspberry Pi Zero
+// Java 11 bytecode: the newest runtime available for the ARMv6 Raspberry Pi Zero
 scalacOptions := Seq(
   "-deprecation",
   "-feature",
   "-unchecked",
-  "-release", "11",
+  "-java-output-version", "11",
   "-language:implicitConversions"
 )
 
