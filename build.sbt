@@ -18,7 +18,6 @@ libraryDependencies ++= Seq(
   "io.circe"                 %% "circe-core"               % circe,
   "io.circe"                 %% "circe-generic"            % circe,
   "io.circe"                 %% "circe-parser"             % circe,
-  "io.circe"                 %% "circe-literal"            % circe,
   "org.apache.logging.log4j" % "log4j-api"                 % log4j,
   "org.apache.logging.log4j" % "log4j-core"                % log4j,
   "org.apache.logging.log4j" % "log4j-slf4j-impl"          % log4j,
