@@ -1,6 +1,6 @@
 package bad.robot.temperature.config
 
-import java.io.PrintWriter
+import java.io.{File, PrintWriter}
 
 import bad.robot.logging
 import bad.robot.logging.info
@@ -8,19 +8,17 @@ import bad.robot.temperature.rrd.Host
 import bad.robot.temperature.{ConfigurationError, _}
 import cats.effect.IO
 import cats.implicits._
-import fs2.Stream
-import knobs._
+import com.typesafe.config.{Config, ConfigFactory, ConfigParseOptions}
+import scala.collection.JavaConverters._
 
 object ConfigFile {
-
-  import scala.concurrent.ExecutionContext.Implicits.global     // todo replace with explicit one
 
   private val file = Files.path / "temperature-machine.cfg"
 
   private def exists = file.exists() && file.length() != 0
 
   
-  def initWithUserInput: Stream[IO, Boolean] = {
+  def initWithUserInput: IO[Boolean] = {
     def ask(question: String, options: List[String]): IO[String] = {
       for {
         _     <- IO(print(s"$question ${options.mkString("[", "/", "]: ")}"))
@@ -38,30 +36,36 @@ object ConfigFile {
       } yield !exists
     }
     
-    Stream.eval(for {
+    for {
       mode    <- ask("Do you want to run the temperature-machine as a server or client?", List("server", "client"))
       created <- init(BootstrapConfig.configFor(mode))
-    } yield created)
+    } yield created
   }
 
-  def loadOrWarn(resource: KnobsResource = Required(FileResource.unwatched(file))): IO[Either[ConfigurationError, ConfigFile]] = {
+  private val required = ConfigParseOptions.defaults().setAllowMissing(false)
+
+  def fromFile(file: File): IO[Config] = IO(ConfigFactory.parseFile(file, required).resolve())
+
+  def fromClasspath(resource: String): IO[Config] = IO(ConfigFactory.parseResources(resource, required).resolve())
+
+  def loadOrWarn(source: IO[Config] = fromFile(file)): IO[Either[ConfigurationError, ConfigFile]] = {
     for {
       exists  <- IO(ConfigFile.exists)
       _       <- info(s"""The config file ${file.getAbsoluteFile} doesn't exist, run "temperature-machine --init" to create it.""").unlessA(exists)
-      config  <- load(resource)
+      config  <- load(source)
     } yield config
   }
   
-  private def load(resource: KnobsResource): IO[Either[ConfigurationError, ConfigFile]] = {
-    knobs.loadImmutable[IO](List(resource)).attempt.map(_.leftMap(error => {
+  private def load(source: IO[Config]): IO[Either[ConfigurationError, ConfigFile]] = {
+    source.attempt.map(_.leftMap(error => {
       ConfigurationError(s"There was an error loading config; ${error.getMessage}")
     }).map(readConfigFile))
   }
 
-  // todo maybe use 'lookup' rather than 'require' to avoid an exception being thrown?
-  private val readConfigFile = (config: Config) => new ConfigFile {
-    def mode: String = config.require[String]("mode")
-    def hosts: List[String] = config.require[List[String]]("hosts")
+  // todo maybe use 'hasPath' rather than letting a missing setting throw?
+  private val readConfigFile: Config => ConfigFile = config => new ConfigFile {
+    def mode: String = config.getString("mode")
+    def hosts: List[String] = config.getStringList("hosts").asScala.toList
   }
 
   private def store(config: ConfigFile): IO[Either[ConfigurationError, Boolean]] = {
