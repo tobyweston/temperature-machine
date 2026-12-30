@@ -6,7 +6,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import bad.robot.temperature.{FileOps, Files, JsonOps, encode}
 import bad.robot.temperature.rrd.ChartJson._
 import org.rrd4j.ConsolFun._
-import org.rrd4j.core.RrdDb
+import org.rrd4j.core.{FetchData, RrdDb}
 import bad.robot.temperature.Files._
 import scala.jdk.CollectionConverters._
 import scala.xml.{Elem, XML}
@@ -42,13 +42,16 @@ object Xml {
     } yield {
       s"${host.name}-sensor-$sensor"
     }
-    request.setFilter(nonEmpty(sensors, database).asJava)
+    request.setFilter(nonEmpty(sensors, request.fetchData()).asJava)
     val data = request.fetchData()
     val xml = data.exportXml()
     database.close()
     new Xml(XML.loadString(xml))
   }
 
-  def nonEmpty(sensors: List[String], database: RrdDb) = sensors.filter(database.hasValuesFor).toSet
+  /** goes by what's recorded, as after a restart we don't yet know which sensors have been updated */
+  private def nonEmpty(sensors: List[String], data: FetchData): Set[String] = {
+    sensors.filter(sensor => data.getValues(sensor).exists(!_.isNaN)).toSet
+  }
 
 }
