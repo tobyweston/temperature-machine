@@ -19,7 +19,7 @@ import scala.concurrent.duration._
 
 class HttpServerTest extends Specification with AfterAll {
 
-  val server = new HttpServer(8080, List(Host("example"))).build(AllTemperatures(), Connections(), new Scheduler() {
+  val server = new HttpServer(0, List(Host("example"))).build(AllTemperatures(), Connections(), new Scheduler() {
     def scheduleOnce(delay: FiniteDuration)(thunk: => Unit): () => Unit = ???
 
     def scheduleAtFixedRate(period: FiniteDuration)(thunk: => Unit): () => Unit = ???
@@ -91,7 +91,7 @@ class HttpServerTest extends Specification with AfterAll {
     response.status must be_==(Status.Ok).eventually(30, 1 minutes)
   }
 
-  def path(url: String): Uri = Uri.fromString(s"http://localhost:8080$url").getOrElse(throw new Exception(s"bad url $url"))
+  def path(url: String): Uri = Uri.fromString(s"http://localhost:${server.address.getPort}$url").getOrElse(throw new Exception(s"bad url $url"))
 
   def maybeCreateJsonFile() = if (!JsonFile.exists) {
     val exampleJson =
