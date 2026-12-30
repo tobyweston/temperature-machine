@@ -27,3 +27,5 @@ project/plugins/project/
 
 temperature-machine.pid
 ${sys:log.location}
+# build server
+.bsp/
