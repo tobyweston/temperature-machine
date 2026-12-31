@@ -37,9 +37,9 @@ object Server {
         _        <- init(hosts)
         _        <- discovery
         _        <- gather(temperatures, Rrd(hosts))
-        _        <- graphing
-        _        <- exportJson
-        exitCode <- http(temperatures, connections, record(Host.local, sensors, HttpUpload(InetAddress.getLocalHost, client)))
+        reading   = record(Host.local, sensors, HttpUpload(InetAddress.getLocalHost, client))
+        // drawing the charts takes a Pi Zero most of a minute, so leave them until people can see the current temperatures
+        exitCode <- http(temperatures, connections, reading *> graphing *> exportJson)
       } yield exitCode
     }
   }
