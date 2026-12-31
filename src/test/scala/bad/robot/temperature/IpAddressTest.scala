@@ -1,5 +1,6 @@
 package bad.robot.temperature
 
+import cats.data.NonEmptyList
 import org.specs2.mutable.Specification
 
 class IpAddressTest extends Specification {
@@ -17,6 +18,10 @@ class IpAddressTest extends Specification {
     IpAddress.isIpAddress("255.255.256.255") must_== false
     IpAddress.isIpAddress("256.255.255.256") must_== false
     IpAddress.isIpAddress("0.0.0.-1") must_== false
+  }
+
+  "No network interfaces, as when the network isn't up yet" >> {
+    IpAddress.addressesOf(Nil) must_== NonEmptyList.one(None)
   }
 
   "Encode Json" >> {

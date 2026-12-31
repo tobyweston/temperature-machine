@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>temperature-machine: a homebrew temperature logger for the Raspberry Pi</title>
+<meta name="description" content="A homebrew temperature logger for the Raspberry Pi and DS18B20 sensors, with a web page of charts and an API.">
+<meta property="og:title" content="temperature-machine">
+<meta property="og:description" content="A homebrew temperature logger for the Raspberry Pi.">
+<meta property="og:image" content="https://tobyweston.github.io/temperature-machine/img/hero.jpg">
+<link rel="icon" href="img/favicon32x32.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home">
+<header class="top">
+  <a class="name" href="#top">temperature-machine</a>
+  <nav aria-label="Site"><a href="#wiring">How it works</a><a href="docs/index.html">Docs</a><a href="https://github.com/tobyweston/temperature-machine">GitHub</a></nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div>
+    <h1>A homebrew temperature logger</h1>
+    <p>temperature-machine runs on a Raspberry Pi with DS18B20 sensors, which cost a few pounds each. It takes a reading every 30 seconds and charts the last day, week and month. You can view the readings as a web page or via an API.</p>
+    <p class="actions"><a class="button" href="docs/getting_started.html">Build one</a> <a href="#wiring">See how it works</a></p>
+  </div>
+  <img src="img/hero.jpg" width="1600" height="1195" alt="An illustration of the web page: the lounge at 21.4 degrees and the bedroom at 18.2, above a chart of both over a day">
+</section>
+
+<section class="band" id="wiring">
+  <div class="intro">
+    <h2>See how it works</h2>
+    <p>The sensor connects to three pins on the Pi: power, data and ground. A 4.7 kΩ resistor goes between power and data.</p>
+  </div>
+  <div class="split">
+    <figure>
+      <img src="img/wiring.jpg" width="1600" height="1156" loading="lazy" alt="A Raspberry Pi Zero W wired to a sensor: red from pin 1, yellow from pin 7 and black from pin 9, with a 4.7 kilohm resistor between red and yellow">
+      <figcaption>A Pi Zero W with its pins along the bottom. Pin 1 is at the memory card end, in the inner row.</figcaption>
+    </figure>
+    <dl class="wires">
+      <div><dt><i style="background:#d8232a"></i>Red: power</dt><dd>3.3 volts, from pin 1.</dd></div>
+      <div><dt><i style="background:#eeba00"></i>Yellow: data</dt><dd>GPIO 4, on pin 7. Every sensor has its own serial number, so several can share this one wire.</dd></div>
+      <div><dt><i style="background:#16211b"></i>Black: ground</dt><dd>Pin 9.</dd></div>
+      <div><dt>The resistor</dt><dd>It holds the data wire at 3.3 volts between messages. The Pi and the sensor send ones and zeros by pulling the wire down to ground for a shorter or longer time.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band decoder" id="decoder">
+  <div class="intro">
+    <h2>See for yourself</h2>
+    <p>The Pi captures the temperature in a small text file. It's encoded as hex, so temperature-machine reads and decodes it. Move the slider to see how.</p>
+  </div>
+  <div class="inputs">
+    <label for="celsius">Temperature at the sensor</label>
+    <input type="range" id="celsius" min="-20" max="50" step="0.0625" value="20.6875">
+    <fieldset><legend>Resolution</legend>
+      <label><input type="radio" name="bits" value="9" checked> 9 bit</label><label><input type="radio" name="bits" value="10"> 10 bit</label><label><input type="radio" name="bits" value="11"> 11 bit</label><label><input type="radio" name="bits" value="12"> 12 bit</label>
+    </fieldset>
+    <p id="detail">9 bits measures to half a degree and takes up to 94 ms.</p>
+  </div>
+  <pre class="file" aria-label="Contents of the sensor's file"><mark data-low>48</mark> <mark data-high>01</mark> <span data-rest>4b 46 1f ff 05 10 b4</span> : crc=<span id="crc">b4</span> YES
+<mark data-low>48</mark> <mark data-high>01</mark> <span data-rest>4b 46 1f ff 05 10 b4</span> t=<span id="milli">20500</span></pre>
+  <ol class="steps">
+    <li><b><span data-high>01</span> <span data-low>48</span></b>Take the first two bytes and swap them. The sensor sends the low byte first.</li>
+    <li><b id="whole">328</b>Read them as one hexadecimal number.<span id="negative" hidden> It's 8000 or more, so it's below zero: subtract 65,536.</span></li>
+    <li><b>÷ 16</b>The sensor counts in sixteenths of a degree.</li>
+    <li><b id="answer">20.5 °C</b>That's the temperature.</li>
+  </ol>
+  <p class="aside">The last byte is a checksum of the other eight. If it doesn't match, the file says NO in place of YES, and temperature-machine ignores the reading. Sensors arrive set to 12 bit, so yours will look different until you change it. <a href="docs/ds18b20_sensor.html">More about the sensor</a></p>
+</section>
+
+<section class="band examples" id="examples" aria-roledescription="carousel" aria-labelledby="examples-title">
+  <div class="intro">
+    <h2 id="examples-title">What you could measure</h2>
+  </div>
+  <ul class="slides" tabindex="0" aria-label="Examples">
+    <li><figure><img src="img/rooms.jpg" width="1600" height="1073" alt="A house with a temperature in each room: loft 13.5 degrees, bedroom 18.2, lounge 21.4, kitchen 20.8 and study 19.3. Dotted lines join a Pi in each of the others to the server in the study"><figcaption><b>Rooms</b> A Pi in each room sends its readings to the server, here in the study.</figcaption></figure></li>
+    <li><figure><img src="img/hives.jpg" width="1600" height="1073" alt="Two beehives. Hive 1 is at 34 degrees, with a happy bee and the server. Hive 2 is in the snow at 11.5 degrees, with a sad bee in a scarf, and a dotted line joins its Pi to the server"><figcaption><b>Beehives</b> Bees keep their brood at about 34 °C, even when it's freezing outside.</figcaption></figure></li>
+    <li><figure><img src="img/beer.jpg" width="1600" height="1073" alt="Three barrels, at 19.5, 21 and 12 degrees, each with a cable to a server on the shelf, beside a pint of beer"><figcaption><b>Beer</b> One Pi can read a sensor on each barrel. Yeast gives off heat, so fermenting beer can be warmer than the room it's in.</figcaption></figure></li>
+    <li><figure><img src="img/greenhouse.jpg" width="1600" height="1073" alt="A greenhouse at night, with tomatoes at 16.8 degrees and seedlings at 18.5. Both have cables to the server. It's minus 1.5 outside, where a Pi has a dotted line to the server"><figcaption><b>Greenhouses</b> Find out how cold it gets overnight, inside and out.</figcaption></figure></li>
+  </ul>
+  <div class="controls" hidden><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button><button type="button" data-play>Pause</button></div>
+</section>
+
+<section class="band more">
+  <div class="intro">
+    <h2>Use more than one Pi</h2>
+    <p>One Pi is the server: it keeps the history and serves the web page. The others send it their readings over your network.</p>
+  </div>
+  <div class="facts">
+    <p><b>Finding the server</b>When a Pi starts, it broadcasts on your network to ask where the server is, and the server replies. You don't have to enter any addresses.</p>
+    <p><b>Sensors</b>Each Pi can have up to five.</p>
+    <p><b>Names</b>The chart uses each Pi's hostname, such as <code>study</code>. List the names on the server before you begin.</p>
+  </div>
+</section>
+
+<section class="band screen">
+  <div class="intro">
+    <h2>The web page</h2>
+    <p>Open it from a phone or computer on your network. It shows the latest readings and updates as new ones arrive. You can also download the last day as a CSV file.</p>
+  </div>
+  <figure><img src="img/web-page.png" width="2400" height="1112" loading="lazy" alt="The web page: the latest temperature in each room, beside a chart of the last 24 hours">
+  <figcaption>Version 2.2.1, with sample readings. Charts for the week and month are further down the page.</figcaption></figure>
+</section>
+
+<section class="band history">
+  <div class="intro">
+    <h2>Never run out of space on your SD card</h2>
+    <p>The history is a fixed size. New readings replace the oldest, and anything older than a month is gone.</p>
+  </div>
+  <ol class="spans">
+    <li style="--w:34%"><b>1 day</b><span>every 30 seconds</span></li>
+    <li style="--w:64%"><b>7 days</b><span>hourly averages</span></li>
+    <li style="--w:100%"><b>30 days</b><span>two-hourly averages</span></li>
+  </ol>
+  <p class="aside">It's stored in a round robin database. <a href="docs/rrd.html">How the database works</a></p>
+</section>
+
+<section class="band build" id="build">
+  <div class="intro"><h2>Build one</h2><p>You'll need to solder the header pins and the resistor.</p></div>
+  <div class="split">
+    <div>
+      <h3>What you need</h3>
+      <ul class="parts"><li>Raspberry Pi with wifi, such as a Zero W</li><li>MicroSD card, 8 GB or more</li><li>DS18B20 temperature sensor</li><li>4.7 kΩ resistor</li><li>Header pins and three jumper wires</li></ul>
+      <p>For several sensors on one Pi there's an <a href="docs/add-on_board.html">add-on board</a> you can have made, with the resistor and five connectors in place.</p>
+    </div>
+    <div>
+      <h3>Which Raspberry Pi OS</h3>
+      <p>The current release, 2.2.1, is from 2019 and needs Java 8. That's available in the 32-bit Raspberry Pi OS up to Bookworm, but not in Trixie.</p>
+      <p class="actions"><a class="button" href="docs/getting_started.html">Start building</a> <a href="docs/getting_started/installing.html">Go to install steps</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><p>temperature-machine is free and open source under the <a href="https://github.com/tobyweston/temperature-machine/blob/master/LICENSE.txt">Apache License 2.0</a>. Made by <a href="http://baddotrobot.com">Toby Weston</a>.</p>
+<p><a href="docs/index.html">Docs</a> <a href="docs/getting_help.html">Get help</a> <a href="https://github.com/tobyweston/temperature-machine">GitHub</a></p></footer>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

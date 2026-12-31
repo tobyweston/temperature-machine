@@ -15,6 +15,11 @@ Drag across a chart to zoom in and double-click to zoom out.
 With an older server that doesn't export 7 and 30 days as data, those appear as images it has drawn.
 [BACKEND.md](BACKEND.md) covers that, and what it would take to keep years of history.
 
+## Browsers
+
+Chrome 87, Edge 88, Firefox 78 and Safari 14.1 (iOS 14.5), or newer. `build.target` in `vite.config.js` sets this. The tests
+run in a current Chromium only, so the older ones are a target, not something that's tested.
+
 ## Development
 
 The UI has its own build and is separate from the backend's, so run everything here from the `ui` folder. You'll need
@@ -44,6 +49,25 @@ The result goes in `build`, which isn't committed. You don't need to run this fo
 
 ## Testing
 
+The first time, install the packages and the browser that [Playwright](https://playwright.dev) uses (about 190 MB, kept
+outside the project). Install the browser again after updating Playwright. Packaging doesn't need it.
+
+    npm ci
+    npx playwright install --only-shell chromium
+
+Then run everything:
+
     npm test
 
-This runs the unit tests, then builds the UI and runs the Cypress tests against it and the mock server.
+Or part of it:
+
+    npm run test:unit                     # the calculations in src/model.js and src/format.js; no browser needed
+    npm run test:e2e                      # build the UI, then run the browser tests in e2e
+    npx playwright test -g "dense view"   # browser tests by name, against the last build
+
+The browser tests start the mock server themselves, on port 11911, so a mock or real temperature-machine on 11900 isn't
+in the way. They don't test against the real backend.
+
+When a browser test fails, it prints a command to open a recording of it, like this one:
+
+    npx playwright show-trace test-results/<test>/trace.zip

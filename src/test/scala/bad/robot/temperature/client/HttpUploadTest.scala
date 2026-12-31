@@ -5,12 +5,14 @@ import java.net.InetAddress
 
 import bad.robot.temperature.rrd.{Host, Seconds}
 import bad.robot.temperature.{IpAddress, Measurement, SensorReading, Temperature, UnexpectedError, jsonEncoder}
+import cats.data.NonEmptyList
 import cats.effect.{IO, Resource}
 import org.http4s.Method.PUT
 import org.http4s.client.{Client => Http4sClient}
 import org.http4s.dsl.io._
 import org.http4s.{EntityDecoder, Request}
 import org.specs2.mutable.Specification
+import org.typelevel.ci._
 
 class HttpUploadTest extends Specification {
 
@@ -73,5 +75,25 @@ class HttpUploadTest extends Specification {
       "X-Forwarded-For",
       "Content-Length"
     ))
+  }
+
+  "Looks up the address for each upload, as the network can come up (or change) after starting" >> {
+    val measurement = Measurement(Host("example"), Seconds(1509221361), List(SensorReading("28-0115910f5eff", Temperature(19.75))))
+
+    var forwardedFor = List[Option[String]]()
+
+    val client = Http4sClient[IO](request => {
+      forwardedFor = forwardedFor :+ request.headers.get(ci"X-Forwarded-For").map(_.head.value)
+      Resource.eval(Ok())
+    })
+
+    var addresses: NonEmptyList[Option[InetAddress]] = NonEmptyList.one(None)
+    val upload = HttpUpload(InetAddress.getLoopbackAddress, client, () => addresses)
+
+    upload.write(measurement) must beRight
+    addresses = NonEmptyList.of("10.0.1.7", "10.0.1.8").map(ip => Some(InetAddress.getByName(ip)))
+    upload.write(measurement) must beRight
+
+    forwardedFor must_== List(None, Some("10.0.1.7, 10.0.1.8"))
   }
 }

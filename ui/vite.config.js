@@ -6,6 +6,9 @@ const server = process.env.TEMPERATURE_MACHINE || 'http://localhost:11900';
 export default defineConfig({
   oxc: {jsx: {runtime: 'automatic', importSource: 'preact'}},
   build: {
+    // The oldest browsers we support, from 2020-21. This only converts syntax: check anything newer in the browser's
+    // own API or CSS (these are the first with `gap` in flex layouts, which the UI relies on).
+    target: ['chrome87', 'edge88', 'firefox78', 'safari14.1'],
     // the backend's packaging (ui.sbt) adds everything in `build` to the jar
     outDir: 'build',
     assetsDir: 'static',

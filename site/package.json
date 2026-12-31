@@ -1,0 +1,13 @@
+{
+  "name": "temperature-machine-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && node serve.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "marked": "^18.4.5"
+  }
+}
