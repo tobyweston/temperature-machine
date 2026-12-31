@@ -9,14 +9,14 @@
     "mock": "node mock/server.js",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test test/*.test.js",
-    "test:e2e": "npm run build && node mock/run-e2e.js"
+    "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "preact": "^11.3.0",
     "uplot": "^1.6.32"
   },
   "devDependencies": {
-    "cypress": "^15.11.0",
+    "@playwright/test": "^1.66.1",
     "vite": "^8.4.6",
     "ws": "^8.23.4"
   }

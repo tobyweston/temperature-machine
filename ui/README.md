@@ -46,4 +46,9 @@ The result goes in `build`, which isn't committed. You don't need to run this fo
 
     npm test
 
-This runs the unit tests, then builds the UI and runs the Cypress tests against it and the mock server.
+This runs the unit tests, then builds the UI and runs the [Playwright](https://playwright.dev) tests in `e2e` against it
+and the mock server. The first time, and after updating Playwright, download the browser it uses (about 190 MB):
+
+    npx playwright install --only-shell chromium
+
+Packaging doesn't need that browser.
