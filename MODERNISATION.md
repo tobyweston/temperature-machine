@@ -171,3 +171,8 @@ newer version was not tried. It needed keep rules because it stripped classes th
 `release_debian_package.sh` pushes each release into the `robotooling` `gh-pages` branch. Any retry needs a smoke
 test of the packaged jar, as the unit tests run against unshrunk classes.
 
+### Misc TODOs
+
+* Remove references to gitter for getting help
+* Check the old debian package/folder structure on robotooling.com
+* Figure out if we can upgrade the Pi Zero to a newer Raspberry Pi OS (document the Ansible approach and/or blog about it like https://baddotrobot.com/blog/2019-08-29-upgrade-raspian-stretch-to-buster/)
