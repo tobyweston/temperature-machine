@@ -1,0 +1,18 @@
+temperature-machine
+https://github.com/tobyweston/temperature-machine
+
+Copyright 2015 onwards Toby Weston
+
+Licensed under the Apache License, Version 2.0. You may not use this software
+except in compliance with the License. On Debian and Raspberry Pi OS, the full
+text is in /usr/share/common-licenses/Apache-2.0. It's also at
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+This package includes other people's software, under its own licences: the
+libraries in /usr/share/temperature-machine/lib, and those built into the web
+pages.
