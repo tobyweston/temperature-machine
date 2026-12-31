@@ -39,22 +39,17 @@ class HttpServerTest extends Specification with AfterAll {
     assertOk(Request(GET, path("/temperature-1-days.png")))
   }
 
-  "Some java script can be loaded (note this changes with every UI deployment)" >> {
-    val file = findFileIn("src/main/resources/static/js", startingWith("main", ".js"))
-    assertOk(Request(GET, path("/static/js/" + file.head)))
+  // the static files here are stand-ins from src/test/resources, as the real UI is only added when packaging
+  "Some java script can be loaded" >> {
+    assertOk(Request(GET, path("/static/js/main.js")))
   }
 
-  "Some css can be loaded (note this changes with every UI deployment)" >> {
-    val file = findFileIn("src/main/resources/static/css", startingWith("main", ".css"))
-    assertOk(Request(GET, path("/static/css/" + file.head)))
+  "Some css can be loaded" >> {
+    assertOk(Request(GET, path("/static/css/main.css")))
   }
 
   "image can be loaded" >> {
-    assertOk(Request(GET, path("/images/spinner.gif")))
-  }
-
-  "media can be loaded" >> {
-    assertOk(Request(GET, path("/static/media/glyphicons-halflings-regular.f4769f9b.eot")))
+    assertOk(Request(GET, path("/images/icon.svg")))
   }
 
   "list of connections can be retrieved" >> {
@@ -119,13 +114,6 @@ class HttpServerTest extends Specification with AfterAll {
       val writer = new BufferedWriter(new FileWriter(file))
       writer.close()
     }
-  }
-
-  def startingWith(startsWith: String, extension: String): FileFilter = (file: File) => file.getName.startsWith(startsWith) && file.getName.endsWith(extension)
-
-  def findFileIn(base: String, filter: FileFilter): List[String] = {
-    val files = Option(new File(base).listFiles(filter))
-    files.map(_.map(_.getName).toList).getOrElse(List())
   }
 
   override def afterAll(): Unit = (stopClient *> stopServer).unsafeRunSync()
