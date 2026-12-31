@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debian packaging notes · temperature-machine</title>
+<link rel="icon" href="../img/favicon32x32.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="docs">
+<header class="top">
+  <a class="name" href="../index.html">temperature-machine</a>
+  <nav aria-label="Site"><a href="../docs/index.html" aria-current="true">Docs</a><a href="https://github.com/tobyweston/temperature-machine">GitHub</a></nav>
+</header>
+<div class="columns">
+  <nav class="menu" aria-label="Documentation"><details><summary>All pages</summary><ul><li><a href="../docs/index.html">Introduction</a></li><li><a href="../docs/getting_started.html">Getting started</a><ul><li><a href="../docs/getting_started/raspbian_setup.html">Set up the Pi</a></li><li><a href="../docs/getting_started/installing.html">Install</a></li><li><a href="../docs/getting_started/build_from_source.html">Build from source</a></li></ul></li><li><a href="../docs/ds18b20_sensor.html">DS18B20 sensor</a></li><li><a href="../docs/add-on_board.html">Add-on board</a></li><li><a href="../docs/rrd.html">Round robin database</a></li><li><a href="../docs/ansible.html">Ansible</a><ul><li><a href="../docs/ansible/getting_started.html">Getting started</a></li><li><a href="../docs/ansible/useful_commands.html">Useful commands</a></li></ul></li><li><a href="../docs/hacking.html">Hacking</a><ul><li><a href="../docs/hacking/sbt_plugins.html">sbt plugins</a></li><li><a href="../docs/hacking/release.html">Releasing</a></li><li><a href="../docs/create_debian_package.html" aria-current="page">Debian packaging notes</a></li></ul></li><li><a href="../docs/getting_help.html">Getting help</a></li><li><a href="../docs/resources.html">Resources</a></li></ul></details></nav>
+  <main>
+    <article>
+<h1 id="debian-packaging-notes">Debian Packaging Notes</h1>
+<h2 id="sbt-native-packager">sbt-native-packager</h2>
+<p>See the <a href="https://www.scala-sbt.org/sbt-native-packager/">sbt-native-packager documentation</a>.</p>
+<p>Native packager only takes care of packaging, the act of putting a list of mappings (source file to install target path) into a distinct package format (zip, rpm, etc.).</p>
+<p>Archetypes like Java Application Archetype or Java Server Application Archetype only add additional files to the mappings enriching the created package, but they don’t provide any new features for native-packager core functionality.</p>
+<h3 id="not-in-scope">Not in Scope</h3>
+<ul>
+<li>Providing application lifecyle management.<ul>
+<li>The Java Server Application Archetype provides configurations for common systeloaders like SystemV, Upstart or SystemD. However create a custome solution, which includes stop scripts, PID management, etc. are not part of native packager.</li>
+</ul>
+</li>
+<li>Providing deployment configurations<ul>
+<li>Native packager produces artefacts with the packageBin task. What you do with these is part of another step in your process.</li>
+</ul>
+</li>
+</ul>
+<h3 id="core-concepts">Core Concepts</h3>
+<ol>
+<li><a href="https://www.scala-sbt.org/sbt-native-packager/introduction.html#format-plugins">Packaging format plugins</a> - the <em>how</em> an application is packaged; universal, linux, debian, rpm, docker, windows etc </li>
+<li><a href="https://www.scala-sbt.org/sbt-native-packager/introduction.html#archetype-plugins">Archetype plugins</a> - the <em>what</em> gets packaged (incs.  predefined configurations); java application, java server application, system loaders etc</li>
+<li><a href="https://www.scala-sbt.org/sbt-native-packager/introduction.html#mappings">Mappings</a> - map source files to target system locations</li>
+</ol>
+<h2 id="folder-structures">Folder Structures</h2>
+<p>Each packaging format will expect files to include in your package to be in a specific folder. For example, the Universal plugin will look in <code>src\universal</code> by default.</p>
+<h2 id="packaging">Packaging</h2>
+<h3 id="java">Java</h3>
+<p>Running <code>sbt universal:packageBin</code> would copy anything in <code>src\universal</code> into the generated zip file but without adding the Java format plugin, no class files would be included (so the zip would basically be empty).</p>
+<p>Include <code>enablePlugins(JavaApplicationPlugin)</code> and it will copy in all the JARs (including the application). It also creates default startup scripts which, for us, are no good. They&#39;re close; they create an executable (and batch file) for each <code>App</code> and a general one to take care of the classpath etc.</p>
+<p>So you&#39;ll get something like the following.</p>
+<pre><code>total 80
+drwxr-xr-x  9 toby  staff    288  5 Apr 11:15 ./
+drwxr-xr-x  4 toby  staff    128  5 Apr 11:15 ../
+-rwxr-xr-x  1 toby  staff   1388  5 Apr 11:15 client*
+-rw-r--r--  1 toby  staff    110  5 Apr 11:15 client.bat
+-rwxr-xr-x  1 toby  staff   1388  5 Apr 11:15 server*
+-rw-r--r--  1 toby  staff    110  5 Apr 11:15 server.bat
+-rwxr-xr-x  1 toby  staff  11484  5 Apr 11:15 temperature-machine*
+-rw-r--r--  1 toby  staff   7530  5 Apr 11:15 temperature-machine.bat
+</code></pre>
+<p>Where <code>client</code> for example, ends up running the following.</p>
+<pre><code># execute the main start script
+$SCRIPTPATH/temperature-machine -main bad.robot.temperature.client.Client &quot;$@&quot;
+</code></pre>
+<p>...and <code>temperature-machine</code> handles classpath and Java setup etc.</p>
+<p>Including &#39;enablePlugins(JavaServerAppPackaging)&#39; adds some additional stuff.</p>
+<h3 id="debian">Debian</h3>
+<p>I think the control file will be defaulted if you don&#39;t override it (override by adding into <code>src\debian\DEBIAN</code>).</p>
+<p>Package with <code>sbt debian:packageBin</code>.</p>
+<p>When the <code>.deb</code> package is built, the same scripts are created in <code>temperature-machine_2.1-SNAPSHOT_all.deb/data/usr/bin</code>.</p>
+<p>The &quot;log&quot; folder seems to default to <code>/var/lig/temperature-machine</code> although I don&#39;t know what will go in there.</p>
+<p>Including &#39;systemd&#39; will create a default service wrapper under <code>temperature-machine_2.1_all.deb/data/lib/systemd/system</code> looking something like this.</p>
+<pre><code>[Unit]
+Description=temperature-machine
+Requires=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/usr/share/temperature-machine
+EnvironmentFile=/etc/default/temperature-machine
+ExecStart=/usr/share/temperature-machine/bin/temperature-machine
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=60
+SuccessExitStatus=
+User=temperature-machine
+ExecStartPre=/bin/mkdir -p /run/temperature-machine
+ExecStartPre=/bin/chown temperature-machine:temperature-machine /run/temperature-machine
+ExecStartPre=/bin/chmod 755 /run/temperature-machine
+PermissionsStartOnly=true
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<p>See <a href="http://tldp.org/HOWTO/html_single/Debian-Binary-Package-Building-HOWTO/#AEN60">Debian Binary Package Building How-To</a> for the full package contents.</p>
+<h3 id="creating-debian-packageinreleaserelease">Creating Debian Package/InRelease/Release</h3>
+<p>Creating an appropriate set of files for a debian repository is a bit involved. As a minimum, we need to create the following:</p>
+<ul>
+<li>Packages / Packages.gz</li>
+<li>Release / InRelease</li>
+</ul>
+<p><code>dpkg-scanpackages -m</code> handles the <code>Packages</code> file but not the <code>Release</code> (see <a href="https://unix.stackexchange.com/questions/403485/how-to-generate-the-release-file-on-a-local-package-repository">SO</a>).</p>
+<p><code>aptly</code> may be an alternative (as <code>apt-ftparchive</code> isn&#39;t cross-platform).</p>
+<h2 id="generating-man-pages">Generating <code>man</code> pages</h2>
+<p>Using <a href="https://github.com/rtomayko/ronn">ronn</a>, having installed via <code>gem install ronn</code>.</p>
+<pre><code>$ cd src/linux/
+$ ronn --roff temperature-machine*.md
+</code></pre>
+<p>It turns markdown into roff. Woof!</p>
+<p>Need to figure out how to remove the <code>.md</code> files from the package though as these get copied over and result in the following warning.</p>
+<pre><code>man: warning: /usr/share/man/man1/temperature-machine.1.md: ignoring bogus filename
+</code></pre>
+
+    </article>
+    <nav class="next" aria-label="Previous and next"><a href="../docs/hacking/release.html"><small>Previous</small>Releasing</a><a href="../docs/getting_help.html"><small>Next</small>Getting help</a></nav>
+    <p class="edit"><a href="https://github.com/tobyweston/temperature-machine/edit/master/site/docs/create_debian_package.md">Suggest a change to this page</a></p>
+  </main>
+</div>
+<script>document.querySelector('.menu details').open = matchMedia('(min-width: 900px)').matches</script>
+</body>
+</html>

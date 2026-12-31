@@ -1,41 +1,164 @@
-<html><head><title>Temperature Machine</title><meta charset="utf-8" /><meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Toby Weston" /><meta name="description" content="The homebrew data logger" /><meta name="og:image" content="/img/poster.png" /><meta name="og:title" content="Temperature Machine" /><meta name="og:site_name" content="Temperature Machine" /><meta name="og:url" content="http://temperature-machine.com" /><meta name="og:type" content="website" /><meta name="og:description" content="The homebrew data logger" /><link rel="icon" type="image/png" href="/img/favicon.png" /><meta name="twitter:title" content="Temperature Machine" /><meta name="twitter:image" content="http://temperature-machine.comimg/poster.png" /><meta name="twitter:description" content="The homebrew data logger" /><meta name="twitter:card" content="summary_large_image" /><link rel="icon" type="image/png" sizes="16x16" href="/img/favicon16x16.png" /><link rel="icon" type="image/png" sizes="24x24" href="/img/favicon24x24.png" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon32x32.png" /><link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" /><link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" /><link rel="stylesheet" href="/highlight/styles/atom-one-light.css" /><link rel="stylesheet" href="/css/style.css" /><link rel="stylesheet" href="/css/palette.css" /><link rel="stylesheet" href="/css/codemirror.css" /><link rel="stylesheet" href="/css/overrides.css" /><script async="async">
-(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-})(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>temperature-machine: a homebrew temperature logger for the Raspberry Pi</title>
+<meta name="description" content="Build your own temperature logger from a Raspberry Pi and a DS18B20 sensor. Follow every room in your home, and learn how it works.">
+<meta property="og:title" content="temperature-machine">
+<meta property="og:description" content="A homebrew temperature logger for the Raspberry Pi.">
+<meta property="og:image" content="https://tobyweston.github.io/temperature-machine/img/temperature-machine-add-on-6.jpg">
+<link rel="icon" href="img/favicon32x32.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home">
+<header class="top">
+  <a class="name" href="#top">temperature-machine</a>
+  <nav aria-label="Site"><a href="#wiring">How it works</a><a href="docs/index.html">Docs</a><a href="https://github.com/tobyweston/temperature-machine">GitHub</a></nav>
+</header>
 
-ga('create', 'UA-3327317-12' , 'auto');
-ga('send', 'pageview');
-      </script></head><body><header id="site-header"><div class="navbar-wrapper"><div class="container"><div class="row"><div class="col-xs-6"><a href="/" class="brand"><div class="icon-wrapper"><span>Temperature Machine</span></div></a></div><div class="col-xs-6"><nav class="text-right"><ul class=""><li><a href="https://github.com/tobyweston/temperature-machine"><i class="fa fa-github"></i><span class="hidden-xs">GitHub</span></a></li><li><a href="/docs"><i class="fa fa-file-text"></i><span class="hidden-xs">Documentation</span></a></li></ul></nav></div></div></div></div><div class="jumbotron"><div class="container"><h1 class="text-center">The homebrew data logger</h1><h2></h2><p class="text-center"><a href="https://github.com/tobyweston/temperature-machine" class="btn btn-outline-inverse">View on GitHub</a></p></div></div><div><ul class="horizontalNav">                                      </ul></div></header><main id="site-main"><section class="use"><div class="container"><div id="content"><p>The temperature-machine is a low cost, do-it-yourself data logger built around the Raspberry Pi and the <a href="https://datasheets.maximintegrated.com/en/ds/DS18B20.pdf">DS18D20</a> temperature sensor. You can track ambient temperature over days, weeks and months and display some pretty graphs. Read the <a href="docs">Documentation</a> to find out more.</p>
+<main id="top">
+<section class="hero">
+  <div>
+    <h1>Know how warm every room is</h1>
+    <p>Build your own temperature logger from a Raspberry Pi and a sensor that costs a few pounds. It records the temperature every 30 seconds and charts the last day, week and month on a web page in your home.</p>
+    <p class="actions"><a class="button" href="docs/getting_started.html">Build one</a> <a href="#wiring">See how it works</a></p>
+  </div>
+  <img src="img/temperature-machine-add-on-6.jpg" width="1600" height="1200" alt="A Raspberry Pi Zero under a green add-on board, wired to a steel temperature probe on a coiled black cable">
+</section>
 
-<p><img src="img/temperature-machine.png" alt="" width="889" height="689" style="max-width:100%;" /></p>
+<section class="band" id="wiring">
+  <div class="intro">
+    <h2>Three wires and a resistor</h2>
+    <p>The DS18B20 is a digital thermometer the size of a pea, often sold sealed in a steel tube. It needs power, ground and one wire for data.</p>
+  </div>
+  <div class="split">
+    <svg class="wiring" viewBox="0 0 700 430" role="img" aria-label="Wiring: red from pin 1 to power, yellow from pin 7 to data, black from pin 9 to ground, with a 4.7 kilohm resistor between red and yellow">
+      <defs>
+        <pattern id="pads" width="60" height="50" patternUnits="userSpaceOnUse" x="30" y="25"><circle cx="30" cy="25" r="13" fill="#d9b45b"/><circle cx="30" cy="25" r="6" fill="#07452b"/></pattern>
+        <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#f3f5f4"/><stop offset=".45" stop-color="#b9c1bd"/><stop offset="1" stop-color="#6d7772"/></linearGradient>
+      </defs>
+      <rect width="700" height="142" rx="14" fill="#0c6b41"/>
+      <rect x="30" y="25" width="660" height="100" fill="url(#pads)"/>
+      <g fill="none" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M60 100V350Q60 370 80 370H470" stroke="#d8232a"/>
+        <path d="M240 100V320Q240 340 260 340H470" stroke="#eeba00"/>
+        <path d="M300 100V290Q300 310 320 310H470" stroke="#16211b"/>
+        <path d="M60 225H240" stroke="#7c8580" stroke-width="4"/>
+      </g>
+      <rect x="105" y="207" width="90" height="36" rx="14" fill="#dcc394"/>
+      <path d="M123 207v36M139 207v36M155 207v36M180 207v36" stroke-width="7" stroke="#eeba00"/>
+      <path d="M139 207v36" stroke-width="7" stroke="#6a3fa0"/><path d="M155 207v36" stroke-width="7" stroke="#d8232a"/><path d="M180 207v36" stroke-width="7" stroke="#b8902f"/>
+      <rect x="455" y="292" width="70" height="96" rx="14" fill="#16211b"/>
+      <path d="M520 304H660Q692 304 692 340T660 376H520Z" fill="url(#steel)"/>
+      <g class="pin"><circle cx="60" cy="100" r="17" fill="#d8232a"/><circle cx="240" cy="100" r="17" fill="#eeba00"/><circle cx="300" cy="100" r="17" fill="#16211b"/>
+        <text x="60" y="107" fill="#fff">1</text><text x="240" y="107" fill="#16211b">7</text><text x="300" y="107" fill="#fff">9</text></g>
+      <g class="label"><text x="82" y="192">4.7 kΩ</text><text x="324" y="292">Ground</text><text x="692" y="416" text-anchor="end">DS18B20 sensor</text></g>
+    </svg>
+    <dl class="wires">
+      <div><dt><i style="background:#d8232a"></i>Red: power</dt><dd>3.3 volts, from pin 1.</dd></div>
+      <div><dt><i style="background:#eeba00"></i>Yellow: data</dt><dd>GPIO 4, on pin 7. Every sensor has its own serial number, so several can share this one wire.</dd></div>
+      <div><dt><i style="background:#16211b"></i>Black: ground</dt><dd>Pin 9.</dd></div>
+      <div><dt>The resistor</dt><dd>It holds the data wire at 3.3 volts when nobody is talking. The Pi and the sensor send ones and zeros by pulling the wire down to ground for a shorter or longer moment. Without the resistor it would float, and the Pi would read noise.</dd></div>
+    </dl>
+  </div>
+</section>
 
-<p><a name="copyright"></a></p>
-<h1 id="copyright-and-license">Copyright and License</h1>
+<section class="band decoder" id="decoder">
+  <div class="intro">
+    <h2>Read the sensor yourself</h2>
+    <p>On the Pi, each sensor appears as a small text file. Move the slider to change the temperature and watch the file change with it.</p>
+  </div>
+  <div class="inputs">
+    <label for="celsius">Temperature at the sensor</label>
+    <input type="range" id="celsius" min="-20" max="50" step="0.0625" value="20.6875">
+    <fieldset><legend>Resolution</legend>
+      <label><input type="radio" name="bits" value="9"> 9 bit</label><label><input type="radio" name="bits" value="10"> 10 bit</label><label><input type="radio" name="bits" value="11"> 11 bit</label><label><input type="radio" name="bits" value="12" checked> 12 bit</label>
+    </fieldset>
+    <p id="detail">12 bits measures to a sixteenth of a degree and takes up to 750 ms.</p>
+  </div>
+  <pre class="file" aria-label="Contents of the sensor's file"><mark data-low>4b</mark> <mark data-high>01</mark> <span data-rest>4b 46 7f ff 05 10 e1</span> : crc=<span id="crc">e1</span> YES
+<mark data-low>4b</mark> <mark data-high>01</mark> <span data-rest>4b 46 7f ff 05 10 e1</span> t=<span id="milli">20687</span></pre>
+  <ol class="steps">
+    <li><b><span data-high>01</span> <span data-low>4b</span></b>Take the first two bytes and swap them. The sensor sends the small end first.</li>
+    <li><b id="whole">331</b>Read them as one hexadecimal number.<span id="negative" hidden> It's 8000 or more, so it's below zero: subtract 65,536.</span></li>
+    <li><b>÷ 16</b>The sensor counts in sixteenths of a degree.</li>
+    <li><b id="answer">20.6875 °C</b>That's the temperature.</li>
+  </ol>
+  <p class="aside">The last byte is a checksum of the other eight. If it doesn't match, the file says NO in place of YES, and temperature-machine throws the reading away. <a href="docs/ds18b20_sensor.html">More about the sensor</a></p>
+</section>
 
-<p>Copyright 2016-2017 Toby Weston. <a href="http://baddotrobot.com">http://baddotrobot.com</a></p>
+<section class="band" id="rooms">
+  <div class="intro">
+    <h2>Start with one room, then add the rest</h2>
+    <p>One Pi is the server: it keeps the history and serves the web page. Put another Pi in each room you want to follow. They find the server by themselves.</p>
+  </div>
+  <svg class="house" viewBox="0 0 1200 560" role="img" aria-label="A house cut open. A server Pi in the study receives readings over wifi from Pis in the bedroom, kitchen and loft">
+    <path d="M600 14 1130 210H70Z" fill="#8e2f2a"/><path d="M600 58 990 202H210Z" fill="#f3e3c8"/>
+    <rect x="130" y="202" width="940" height="336" fill="#5a4636"/>
+    <rect x="146" y="214" width="446" height="150" fill="#cfe3ee"/><rect x="608" y="214" width="446" height="150" fill="#f6d9cf"/>
+    <rect x="146" y="380" width="446" height="150" fill="#fbe7a6"/><rect x="608" y="380" width="446" height="150" fill="#d8e8d2"/>
+    <rect y="538" width="1200" height="22" fill="#0c6b41"/>
+    <g fill="#5a4636" opacity=".85">
+      <path d="M176 318h170v46h-12v-12H188v12h-12z"/><path d="M176 286h12v40h-12z"/>
+      <path d="M164 452h170v78H164zM350 420h64v110h-64z"/>
+      <path d="M850 462h180v10h-12v58h-10v-58H872v58h-10v-58h-12zM900 418h66v40h-66z"/>
+      <path d="M850 324h180v40H850zM862 296h156v34H862z"/>
+    </g>
+    <g fill="#fff"><path d="M196 298h44v20h-44z"/><path d="M906 424h54v28h-54z"/></g>
+    <g class="signal"><path d="M600 176C600 240 770 290 775 446"/><path d="M470 262C580 270 740 330 755 446"/><path d="M500 450C560 420 660 440 740 466"/><path d="M790 296V446"/></g>
+    <g class="pi"><rect x="566" y="146" width="68" height="32" rx="5"/><rect x="422" y="246" width="68" height="32" rx="5"/><rect x="446" y="436" width="68" height="32" rx="5"/><rect x="756" y="266" width="68" height="32" rx="5"/></g>
+    <rect x="738" y="446" width="104" height="48" rx="7" fill="#0c6b41" stroke="#16211b" stroke-width="4"/><text class="server" x="790" y="477">server</text>
+    <g class="room"><text x="600" y="126">loft 13.5°</text><text x="166" y="250">bedroom 18.2°</text><text class="right" x="1034" y="250">lounge 20.8°</text><text x="166" y="416">kitchen 21.2°</text><text class="right" x="1034" y="408">study 19.3°</text></g>
+  </svg>
+  <div class="facts">
+    <p><b>They introduce themselves</b>When a Pi starts, it calls out on your network to ask where the server is. The server answers and the readings begin. There are no addresses to type in.</p>
+    <p><b>Up to five sensors each</b>Put one by the floor and one near the ceiling to see how a room holds its heat, or run a long cable out to the greenhouse.</p>
+    <p><b>Named after the room</b>Set each Pi's hostname to where it lives, such as <code>study</code>, and that's its name on the chart. List the rooms on the server before you begin, with a few spare for later.</p>
+  </div>
+</section>
 
-<p>Licensed under the Apache License, Version 2.0 (the “License”);
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at</p>
+<section class="band screen">
+  <div class="intro">
+    <h2>One page for the whole home</h2>
+    <p>Open it from any phone or computer on your network. Readings update as they arrive, and they stay on your own network. You can download the last day as a spreadsheet file too.</p>
+  </div>
+  <figure><img src="img/web-page.png" width="2400" height="1112" loading="lazy" alt="The web page: the latest temperature in each room, beside a chart of the last 24 hours">
+  <figcaption>Version 2.2.1, with sample readings. Charts for the week and month are further down the page.</figcaption></figure>
+</section>
 
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>http://www.apache.org/licenses/LICENSE-2.0
-</code></pre></div></div>
+<section class="band history">
+  <div class="intro">
+    <h2>A history that never fills the card</h2>
+    <p>Readings go into a round robin database. Its size is fixed on the first day: new readings overwrite the oldest, and older ones are kept as averages.</p>
+  </div>
+  <ol class="spans">
+    <li style="--w:34%"><b>1 day</b><span>every 30 seconds</span></li>
+    <li style="--w:64%"><b>7 days</b><span>hourly averages</span></li>
+    <li style="--w:100%"><b>30 days</b><span>two-hourly averages</span></li>
+  </ol>
+  <p class="aside">You can leave it running for years without it growing. The cost is that anything older than a month is gone. <a href="docs/rrd.html">How the database works</a></p>
+</section>
 
-<p>Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an “AS IS” BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.</p>
-</div></div></section><section class="technologies"><div class="container"><div class="row">
-            <div class="col-md-4"><div class="react-icon-wrapper"></div><h3>Reactive</h3><p>The front-end uses React to respond to temperature changes dynamically. See the latest temperatures without hitting 'refresh'</p></div>
-          
-            <div class="col-md-4"><div class="restful-icon-wrapper"></div><h3>RESTful</h3><p>A client/server architecture with a RESTful API to the backend</p></div>
-          
-            <div class="col-md-4"><div class="rrd-icon-wrapper"></div><h3>RRD</h3><p>A fixed size (round robin) database stores and averages the temperature data over one, seven and thirty days</p></div>
-          </div></div></section></main><footer id="site-footer"><div class="container"><div class="row"><div class="col-xs-6"><p>Temperature Machine is designed and developed by <a href="" target="_blank">Toby Weston</a></p></div><div class="col-xs-6"><p class="text-right"><a href="https://github.com/tobyweston/temperature-machine"><span class="fa fa-github"></span>View on GitHub</a></p></div></div><div class="row"><div class="col-xs-6"><p>Website built with <a href="https://47deg.github.io/sbt-microsites/" target="_blank">Sbt-microsites</a> - © 2016 <a href="https://www.47deg.com/" target="_blank">47 Degrees</a></p></div></div></div></footer><script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/1.11.3/jquery.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.min.js"></script><script src="/highlight/highlight.pack.js"></script><script>hljs.configure({
-languages:['scala','java','bash']
-});
-hljs.initHighlighting();
-             </script><script>((window.gitter = {}).chat = {}).options = {
-room: 'temperature-machine/Lobby'};</script><script src="https://sidecar.gitter.im/dist/sidecar.v1.js"></script></body></html>
+<section class="band build" id="build">
+  <div class="intro"><h2>Build one</h2><p>An afternoon's project if you've used a soldering iron before.</p></div>
+  <div class="split">
+    <div>
+      <h3>What you need</h3>
+      <ul class="parts"><li>Raspberry Pi with wifi. A Zero W is plenty</li><li>MicroSD card, 8 GB or more</li><li>DS18B20 temperature sensor</li><li>4.7 kΩ resistor</li><li>Header pins and three jumper wires</li></ul>
+      <p>For several sensors on one Pi there's an <a href="docs/add-on_board.html">add-on board</a> you can have made, with the resistor and five connectors in place.</p>
+    </div>
+    <div>
+      <h3>Which Raspberry Pi OS</h3>
+      <p>The current release, 2.2.1, is from 2019 and needs Java 8. That's available in the 32-bit Raspberry Pi OS up to Bookworm, but not in Trixie.</p>
+      <p class="actions"><a class="button" href="docs/getting_started.html">Start building</a> <a href="docs/getting_started/installing.html">Go to install steps</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><p>temperature-machine is free and open source under the <a href="https://github.com/tobyweston/temperature-machine/blob/master/LICENSE.txt">Apache License 2.0</a>. Made by <a href="http://baddotrobot.com">Toby Weston</a>.</p>
+<p><a href="docs/index.html">Docs</a> <a href="docs/getting_help.html">Get help</a> <a href="https://github.com/tobyweston/temperature-machine">GitHub</a></p></footer>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>
