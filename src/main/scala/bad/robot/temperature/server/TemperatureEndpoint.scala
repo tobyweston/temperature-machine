@@ -40,13 +40,18 @@ object TemperatureEndpoint {
     Stream.awakeEvery[IO](1.second).map(_ => Text(json.spaces2ps))
   }
 
-  def live(webSockets: WebSocketBuilder2[IO]) = HttpRoutes.of[IO] {
-    case GET -> Root / "temperatures" / "live" / "average" => {
-      webSockets.build(everySecond(encode(latestTemperatures.average)), sink)
-    }
+  def live(webSockets: WebSocketBuilder2[IO], heartbeat: FiniteDuration = 20.seconds) = {
+    // the web page only listens, so without this the server thinks it's gone and hangs up after a minute
+    val connection = webSockets.withHeartbeat(heartbeat)
 
-    case GET -> Root / "temperatures" / "live" => {
-      webSockets.build(everySecond(encode(latestTemperatures.all)), sink)
+    HttpRoutes.of[IO] {
+      case GET -> Root / "temperatures" / "live" / "average" => {
+        connection.build(everySecond(encode(latestTemperatures.average)), sink)
+      }
+
+      case GET -> Root / "temperatures" / "live" => {
+        connection.build(everySecond(encode(latestTemperatures.all)), sink)
+      }
     }
   }
 

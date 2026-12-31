@@ -11,12 +11,13 @@ import scala.concurrent.duration._
 
 object Http {
 
-  def server(port: Int)(app: WebSocketBuilder2[IO] => HttpApp[IO]): Resource[IO, Server] = {
+  def server(port: Int, idleTimeout: Duration = 60.seconds)(app: WebSocketBuilder2[IO] => HttpApp[IO]): Resource[IO, Server] = {
     EmberServerBuilder.default[IO]
       .withHost(ipv4"0.0.0.0")
       .withPort(Port.fromInt(port).getOrElse(throw new IllegalArgumentException(s"invalid port $port")))
       .withHttpWebSocketApp(app)
       .withShutdownTimeout(1.second)
+      .withIdleTimeout(idleTimeout)
       .build
   }
 
