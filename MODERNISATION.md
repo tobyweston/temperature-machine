@@ -45,9 +45,19 @@ The Java runtime is a separate, larger download that this target doesn't cover.
 
 Known obstacles, from the published package and the current build:
 
+- **Package address (blocker):** `apt` on older installs gets a 404 from robotooling.com, so they'd never see a new
+  release. See "The package repository" below.
+- **Signing key (blocker):** a new release has to be signed with the key customers already trust. It isn't in
+  the development Mac's `gpg` keyring. Find it, or everyone who added the old key has to add a new one by hand.
 - **Version number:** the build is still 2.2.1, the same as the published release, so `apt` won't offer it. Raise it.
-- **Java:** 2.2.1 depends on `openjdk-8-jdk`; the new package needs a Java 11 runtime. If the customer's Raspberry Pi
-  OS can't supply one that runs on their Pi, the upgrade is held back or the service won't start. Biggest risk.
+- **Java (blocker):** 2.2.1 depends on `openjdk-8-jdk`; the new version needs Java 11, and no packaged one is known to
+  suit a Pi Zero (ARMv6). Azul's Java 11 works: tried on a Zero on 31 December 2026. `packaging/java-runtime` is a
+  start on shipping a cut-down copy as our own package. It has to be published alongside the app, and counts towards
+  what customers download.
+- **Held back by `apt-get upgrade`:** it never installs new packages, so a release that adds a Java package is skipped.
+  `apt-get install --only-upgrade temperature-machine`, as our docs say, should be fine. Test both.
+- **Raspbian Buster has left the main mirror** (404; still on `legacy.raspbian.org`), so `apt-get update` reports errors
+  on those Pis whatever we do, and anything we depend on from Raspbian may not install.
 - **The `pi` user:** the service runs as `pi`, which newer Raspberry Pi OS images don't create by default.
 - **Edited settings:** check that customers' changes to `application.ini` survive, including old memory settings
   that are too large for a Pi Zero.
@@ -58,6 +68,28 @@ Known obstacles, from the published package and the current build:
 - **Scripts using the API:** the CSV date format has changed. Decide whether to restore the old one.
 - **Web app:** browsers may hold the old UI for up to a year, as static files are cached that long.
 - **Install instructions:** the key server they use needs checking, and links point at the lapsed domain.
+
+### The package repository (robotooling.com)
+
+Checked on 31 December 2026, using the `study` Pi (Buster, version 2.2) and Debian Trixie. The site is up, and the
+domain is registered until January 2028. It's served by GitHub Pages from the `gh-pages` branch of `robotooling`.
+
+| Set up with | Result |
+|---|---|
+| `deb http://robotooling.com/debian ./` (docs before September 2019) | 404. Commit `e899615` (1 September 2019) moved to a new layout and deleted the old `Packages` files |
+| `deb http://robotooling.com/debian stable temperature-machine` (docs since) | Works on 32-bit, once the key is added |
+| The same, on 64-bit Raspberry Pi OS | Nothing offered: only `armhf` is published |
+
+To do:
+
+1. Put `Packages` and `Packages.gz` back at the old address, as copies of the new ones. Tried on the Pi against a local
+   copy: it was offered 2.2.1 with no change to its settings. This covers installs whose line has `trusted=yes`; without
+   it, `apt` also wants a signed `Release` file there.
+2. Make the release script write both layouts, or the next release deletes the old one again. It also needs to add the
+   Java package, which its `temperature-machine_*.deb` pattern misses.
+3. Find the private half of key `00258F48226612AE` (created August 2019, no expiry), and back it up.
+4. Replace `apt-key` in the install docs: Trixie no longer has it.
+5. Decide whether 64-bit Raspberry Pi OS is supported.
 
 To test: install the published 2.2.1 on a Pi, record some data, upgrade with `apt-get`, then check history, config,
 start on boot, mixed clients, and going back to 2.2.1.
@@ -174,7 +206,7 @@ test of the packaged jar, as the unit tests run against unshrunk classes.
 ### Misc TODOs
 
 * Remove references to gitter for getting help
-* Check the old debian package/folder structure on robotooling.com
 * Figure out if we can upgrade the Pi Zero to a newer Raspberry Pi OS (document the Ansible approach and/or blog about it like https://baddotrobot.com/blog/2019-08-29-upgrade-raspian-stretch-to-buster/)
 * Fix https://github.com/tobyweston/temperature-machine/issues/113
 * Fix https://github.com/tobyweston/temperature-machine/pull/78
+* Add OS and machine telemetry to the UI when looking at the connected machines. It should show live status of the Pi, including CPU load, memory usage, disk space and network connectivity. This will help diagnose issues when a Pi is running headless and not responding to the web UI.
