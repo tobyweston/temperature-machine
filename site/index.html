@@ -7,7 +7,7 @@
 <meta name="description" content="Build your own temperature logger from a Raspberry Pi and a DS18B20 sensor. Follow every room in your home, and learn how it works.">
 <meta property="og:title" content="temperature-machine">
 <meta property="og:description" content="A homebrew temperature logger for the Raspberry Pi.">
-<meta property="og:image" content="https://tobyweston.github.io/temperature-machine/img/temperature-machine-add-on-6.jpg">
+<meta property="og:image" content="https://tobyweston.github.io/temperature-machine/img/hero.jpg">
 <link rel="icon" href="img/favicon32x32.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -24,7 +24,7 @@
     <p>Build your own temperature logger from a Raspberry Pi and a sensor that costs a few pounds. It records the temperature every 30 seconds and charts the last day, week and month on a web page in your home.</p>
     <p class="actions"><a class="button" href="docs/getting_started.html">Build one</a> <a href="#wiring">See how it works</a></p>
   </div>
-  <img src="img/temperature-machine-add-on-6.jpg" width="1600" height="1200" alt="A Raspberry Pi Zero under a green add-on board, wired to a steel temperature probe on a coiled black cable">
+  <img src="img/hero.jpg" width="1600" height="1195" alt="An illustration of the web page: the lounge at 21.4 degrees and the bedroom at 18.2, above a chart of both over a day">
 </section>
 
 <section class="band" id="wiring">
@@ -33,28 +33,10 @@
     <p>The DS18B20 is a digital thermometer the size of a pea, often sold sealed in a steel tube. It needs power, ground and one wire for data.</p>
   </div>
   <div class="split">
-    <svg class="wiring" viewBox="0 0 700 430" role="img" aria-label="Wiring: red from pin 1 to power, yellow from pin 7 to data, black from pin 9 to ground, with a 4.7 kilohm resistor between red and yellow">
-      <defs>
-        <pattern id="pads" width="60" height="50" patternUnits="userSpaceOnUse" x="30" y="25"><circle cx="30" cy="25" r="13" fill="#d9b45b"/><circle cx="30" cy="25" r="6" fill="#07452b"/></pattern>
-        <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#f3f5f4"/><stop offset=".45" stop-color="#b9c1bd"/><stop offset="1" stop-color="#6d7772"/></linearGradient>
-      </defs>
-      <rect width="700" height="142" rx="14" fill="#0c6b41"/>
-      <rect x="30" y="25" width="660" height="100" fill="url(#pads)"/>
-      <g fill="none" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M60 100V350Q60 370 80 370H470" stroke="#d8232a"/>
-        <path d="M240 100V320Q240 340 260 340H470" stroke="#eeba00"/>
-        <path d="M300 100V290Q300 310 320 310H470" stroke="#16211b"/>
-        <path d="M60 225H240" stroke="#7c8580" stroke-width="4"/>
-      </g>
-      <rect x="105" y="207" width="90" height="36" rx="14" fill="#dcc394"/>
-      <path d="M123 207v36M139 207v36M155 207v36M180 207v36" stroke-width="7" stroke="#eeba00"/>
-      <path d="M139 207v36" stroke-width="7" stroke="#6a3fa0"/><path d="M155 207v36" stroke-width="7" stroke="#d8232a"/><path d="M180 207v36" stroke-width="7" stroke="#b8902f"/>
-      <rect x="455" y="292" width="70" height="96" rx="14" fill="#16211b"/>
-      <path d="M520 304H660Q692 304 692 340T660 376H520Z" fill="url(#steel)"/>
-      <g class="pin"><circle cx="60" cy="100" r="17" fill="#d8232a"/><circle cx="240" cy="100" r="17" fill="#eeba00"/><circle cx="300" cy="100" r="17" fill="#16211b"/>
-        <text x="60" y="107" fill="#fff">1</text><text x="240" y="107" fill="#16211b">7</text><text x="300" y="107" fill="#fff">9</text></g>
-      <g class="label"><text x="82" y="192">4.7 kΩ</text><text x="324" y="292">Ground</text><text x="692" y="416" text-anchor="end">DS18B20 sensor</text></g>
-    </svg>
+    <figure>
+      <img src="img/wiring.jpg" width="1600" height="1156" loading="lazy" alt="A Raspberry Pi Zero W wired to a sensor: red from pin 1, yellow from pin 7 and black from pin 9, with a 4.7 kilohm resistor between red and yellow">
+      <figcaption>A Pi Zero W with its pins along the bottom. Pin 1 is at the memory card end, in the inner row.</figcaption>
+    </figure>
     <dl class="wires">
       <div><dt><i style="background:#d8232a"></i>Red: power</dt><dd>3.3 volts, from pin 1.</dd></div>
       <div><dt><i style="background:#eeba00"></i>Yellow: data</dt><dd>GPIO 4, on pin 7. Every sensor has its own serial number, so several can share this one wire.</dd></div>

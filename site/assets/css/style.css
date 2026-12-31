@@ -33,10 +33,10 @@ pre, .scroll { overflow-x: auto; }
 .name { font: 600 16px/1.6 var(--mono); letter-spacing: -.04em; }
 .top :focus-visible, .hero :focus-visible, .build :focus-visible, footer :focus-visible { outline-color: var(--yellow); }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); background: var(--mask); color: var(--silk); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); background: var(--mask); color: var(--silk); }
 .hero > div { display: grid; align-content: center; gap: 24px; padding: 48px 48px 64px var(--gutter); }
 .hero p { max-width: 34em; font-size: 20px; }
-.hero img { width: 100%; height: 100%; min-height: 440px; max-height: 680px; object-fit: cover; object-position: 60% 50%; }
+.hero img { align-self: center; width: 100%; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .button { padding: 12px 22px; border-radius: 6px; background: var(--silk); color: var(--mask-deep); font-weight: 700; text-decoration: none; }
 .button:hover { background: var(--yellow); color: var(--ink); }
@@ -47,10 +47,6 @@ pre, .scroll { overflow-x: auto; }
 .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 64px; align-items: start; }
 .aside { max-width: 42em; }
 
-.wiring { width: 100%; }
-.wiring text { font-family: var(--mono); font-size: 17px; font-weight: 600; fill: var(--ink); letter-spacing: -.04em; }
-.wiring .pin text { font-size: 18px; text-anchor: middle; }
-.wiring .pin text[fill="#fff"] { fill: #fff; }
 .wires { display: grid; gap: 20px; }
 .wires dt { display: flex; align-items: center; gap: 12px; font-weight: 700; }
 .wires i { width: 32px; height: 9px; border-radius: 9px; }
@@ -132,8 +128,7 @@ figcaption { padding-top: 8px; color: var(--soft); font-size: 16px; }
 
 @media (max-width: 899px) {
   .hero, .split, .build .split { grid-template-columns: minmax(0, 1fr); }
-  .hero > div { padding: 28px var(--gutter) 40px; }
-  .hero img { min-height: 0; max-height: 46vh; }
+  .hero > div { padding: 28px var(--gutter) 8px; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .columns { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 20px; }
@@ -147,7 +142,6 @@ figcaption { padding-top: 8px; color: var(--soft); font-size: 16px; }
   .house text { font-size: 30px; }
   .house .right { text-anchor: end; }
 .house .server { font-size: 24px; }
-  .wiring text { font-size: 24px; }
   .file { padding: 16px; font-size: 11px; letter-spacing: -.06em; }
   .gallery { grid-template-columns: minmax(0, 1fr); }
 }

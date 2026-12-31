@@ -12,6 +12,8 @@ keep every link relative. Run `npm run build` again after an edit.
 - `index.html`: the landing page
 - `docs`: the documentation, in Markdown. `menu.json` sets the sidebar
 - `assets`: styles, scripts, fonts and images. Strip the location from photos before adding them
+- `illustrations`: the briefs for the Gemini illustrations, and `generate.py` to draw them. Copy the one you pick to
+  `assets/img`
 - `build.mjs`: turns all that into `target/site`, and fails if a link between pages is broken
 
 `npm test` checks the sensor decoder on the landing page.
