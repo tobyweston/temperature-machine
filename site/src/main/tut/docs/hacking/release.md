@@ -8,15 +8,14 @@ title: Contributing
 The general process is perhaps a little unconventional, we have three elements to consider.
 
 1. The [backend](http://github.com/tobyweston/temperature-machine) / server code (Scala)
-1. The [front-end](http://github.com/tobyweston/temperature-machine-ui) / UI (JavaScript)
+1. The front-end / UI (JavaScript), in the `ui` folder of the same repository
 1. The [debian package](http://robotooling.com/debian/) available via `apt-get`
 
-Each is managed separately but should be consistent in terms of the release artifacts.
+The front-end is built and packaged with the backend, so it's released with it. You'll need Node 22 or newer.
 
 To do this, we:
 
 1. Prepare a draft release using [Github releases](https://github.com/tobyweston/temperature-machine/releases)
-1. As the UI project is copied into the backend project as JavaScript assets (using `build-webapp.sh`), the UI project is not tagged or released via Github
 1. When ready, run `release-debian-package.sh` to tag and publish the tagged version to the debian repository
 1. Update the release in the [Github releases](https://github.com/tobyweston/temperature-machine/releases) page to include the tag and publish
 

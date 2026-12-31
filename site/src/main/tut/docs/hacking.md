@@ -16,20 +16,16 @@ You can then start up the app from the `Main` class.
 
 To override the sensor file location (for the case when you're testing without sensors), use `-Dsensor.location=src/test/resources/examples`.
 
-Check the web page with [http://localhost:11900](http://localhost:11900).
+Check the server with [http://localhost:11900/temperatures](http://localhost:11900/temperatures), or start the web page as below.
 
 If you want to add some test data, you can run the `Example` app (say, from within IntelliJ).
 
 
 ## Build the Web App
 
-The front-end is hosted in another project, [https://github.com/tobyweston/temperature-machine-ui](https://github.com/tobyweston/temperature-machine-ui). Development goes on over there but when it's ready to bring into the temperature-machine, run the following script.
+The front-end is in the `ui` folder, with its own build (it needs [Node](https://nodejs.org) 22 or newer). See `ui/README.md` for how to run it while you work on it.
 
-    build-webapp.sh
-
-It will download the latest version of the web-app, build it and overwrite the content of `src/main/resources`.
-
-The `resources` folder is statically served by `Server.scala`.
+Packaging with `sbt debian:packageBin` or `sbt assembly` builds the front-end and adds it to the package. Compiling, testing and running from sbt or an IDE don't, so the server has no web page then; run `npm start` in `ui` to get one on port 3000.
 
 
 ## Resource Monitoring via JMX

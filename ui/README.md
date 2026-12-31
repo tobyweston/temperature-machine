@@ -1,6 +1,6 @@
 # Temperature Machine UI
 
-A reactive UI for the [temperature-machine](https://github.com/tobyweston/temperature-machine) project to display temperatures from multiple sensors in multiple rooms. Built around the Raspberry Pi and [DS18B20](https://www.maximintegrated.com/en/products/analog/sensors-and-sensor-interface/DS18B20.html) temperature sensor.
+A reactive UI for the [temperature-machine](../README.md), to display temperatures from multiple sensors in multiple rooms. Built around the Raspberry Pi and [DS18B20](https://www.maximintegrated.com/en/products/analog/sensors-and-sensor-interface/DS18B20.html) temperature sensor.
 
 It runs on whatever the temperature-machine runs on, often a Raspberry Pi Zero, so it's kept small: about 40 KB
 compressed, no web fonts or other outside requests, and charts are drawn in the browser.
@@ -17,7 +17,8 @@ With an older server that doesn't export 7 and 30 days as data, those appear as 
 
 ## Development
 
-You'll need Node 22 or newer.
+The UI has its own build and is separate from the backend's, so run everything here from the `ui` folder. You'll need
+Node 22 or newer.
 
     npm install
     npm run mock
@@ -38,8 +39,8 @@ It's built with [Preact](https://preactjs.com), [uPlot](https://github.com/leeon
 
     npm run build
 
-The result goes in `build`. The temperature-machine's `build-webapp.sh` copies it into the server, and expects the
-names `static`, `images` and `asset-manifest.json`.
+The result goes in `build`, which isn't committed. You don't need to run this for a release: the backend's
+`sbt debian:packageBin` and `sbt assembly` build the UI and add it to the package (see `ui.sbt`).
 
 ## Testing
 

@@ -6,12 +6,10 @@ const server = process.env.TEMPERATURE_MACHINE || 'http://localhost:11900';
 export default defineConfig({
   oxc: {jsx: {runtime: 'automatic', importSource: 'preact'}},
   build: {
-    // these names matter: temperature-machine's build-webapp.sh copies `build` and removes
-    // `static`, `images` and `asset-manifest.json` by name
+    // the backend's packaging (ui.sbt) adds everything in `build` to the jar
     outDir: 'build',
     assetsDir: 'static',
     manifest: 'asset-manifest.json',
-    // and its HttpServerTest looks for static/js/main*.js and static/css/main*.css
     rolldownOptions: {output: {
       entryFileNames: 'static/js/main.[hash].js',
       assetFileNames: ({names}) => names[0]?.endsWith('.css') ? 'static/css/main.[hash][extname]' : 'static/media/[name].[hash][extname]'

@@ -1,6 +1,6 @@
 # What the UI needs from the backend
 
-Recommendations for [temperature-machine](https://github.com/tobyweston/temperature-machine), from reading its
+Recommendations for the backend, from reading its
 modernised code in December 2026. The UI works without any of it.
 
 | | Change | What it gives | Effort |
@@ -75,8 +75,3 @@ Then export, say, `/temperature-365-days.json` from the daily archive once a day
 
 Easy win: use `noSpaces` and write plain numbers, with `null` for gaps. The UI already reads both forms, but check
 `JsonToCsv`, which parses the strings.
-
-## When the new UI is bundled
-
-`HttpServerTest` asks for two files the new UI doesn't have: `/images/spinner.gif` and
-`/static/media/glyphicons-halflings-regular.f4769f9b.eot`. Point the first at `/images/icon.svg` and drop the second.
