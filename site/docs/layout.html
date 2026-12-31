@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · temperature-machine</title>
+<link rel="icon" href="{{root}}img/favicon32x32.png">
+<link rel="stylesheet" href="{{root}}css/style.css">
+</head>
+<body class="docs">
+<header class="top">
+  <a class="name" href="{{root}}index.html">temperature-machine</a>
+  <nav aria-label="Site"><a href="{{root}}docs/index.html" aria-current="true">Docs</a><a href="https://github.com/tobyweston/temperature-machine">GitHub</a></nav>
+</header>
+<div class="columns">
+  <nav class="menu" aria-label="Documentation"><details><summary>All pages</summary>{{menu}}</details></nav>
+  <main>
+    <article>
+{{content}}
+    </article>
+    <nav class="next" aria-label="Previous and next">{{next}}</nav>
+    <p class="edit"><a href="{{edit}}">Suggest a change to this page</a></p>
+  </main>
+</div>
+<script>document.querySelector('.menu details').open = matchMedia('(min-width: 900px)').matches</script>
+</body>
+</html>

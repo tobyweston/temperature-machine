@@ -29,3 +29,6 @@ temperature-machine.pid
 ${sys:log.location}
 # build server
 .bsp/
+
+# website
+site/node_modules/

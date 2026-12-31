@@ -1,0 +1,22 @@
+[
+  ["Introduction", "index"],
+  ["Getting started", "getting_started", [
+    ["Set up the Pi", "getting_started/raspbian_setup"],
+    ["Install", "getting_started/installing"],
+    ["Build from source", "getting_started/build_from_source"]
+  ]],
+  ["DS18B20 sensor", "ds18b20_sensor"],
+  ["Add-on board", "add-on_board"],
+  ["Round robin database", "rrd"],
+  ["Ansible", "ansible", [
+    ["Getting started", "ansible/getting_started"],
+    ["Useful commands", "ansible/useful_commands"]
+  ]],
+  ["Hacking", "hacking", [
+    ["sbt plugins", "hacking/sbt_plugins"],
+    ["Releasing", "hacking/release"],
+    ["Debian packaging notes", "create_debian_package"]
+  ]],
+  ["Getting help", "getting_help"],
+  ["Resources", "resources"]
+]
