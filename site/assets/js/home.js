@@ -38,16 +38,19 @@ let playing = !calm.matches;
 let inView = false;
 let resting = false;
 
-function current() {
-  const lefts = [...slides.children].map(slide => Math.abs(slide.getBoundingClientRect().left - slides.children[0].getBoundingClientRect().left - slides.scrollLeft));
-  const atEnd = slides.scrollLeft >= slides.scrollWidth - slides.clientWidth - 2;
-  return atEnd ? lefts.length - 1 : lefts.indexOf(Math.min(...lefts));
+// Where the row can stop. The last pictures share a stop when they're already in view together.
+function stops() {
+  const first = slides.children[0].getBoundingClientRect();
+  const end = slides.scrollWidth - slides.clientWidth;
+  const lefts = [...slides.children].map(slide => slide.getBoundingClientRect().left - first.left);
+  return [...lefts.filter(left => left < end - first.width / 2), end];
 }
 
 function move(step) {
-  const next = (current() + step + slides.children.length) % slides.children.length;
-  const left = slides.children[next].getBoundingClientRect().left - slides.children[0].getBoundingClientRect().left;
-  slides.scrollTo({left, behavior: calm.matches ? 'auto' : 'smooth'});
+  const all = stops();
+  const distances = all.map(left => Math.abs(left - slides.scrollLeft));
+  const next = (distances.indexOf(Math.min(...distances)) + step + all.length) % all.length;
+  slides.scrollTo({left: all[next], behavior: calm.matches ? 'auto' : 'smooth'});
 }
 
 function setPlaying(value) {
