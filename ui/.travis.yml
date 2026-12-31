@@ -1,0 +1,10 @@
+language: node_js
+
+node_js:
+  - 22
+
+install:
+  - npm ci
+
+script:
+  - npm test
