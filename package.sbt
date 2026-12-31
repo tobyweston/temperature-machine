@@ -1,6 +1,6 @@
 enablePlugins(JavaServerAppPackaging, DebianPlugin, JDebPackaging, SystemdPlugin)
 
-maintainer := "Toby Weston <toby@temperature-machine.com>"
+maintainer := "Toby Weston"
 
 packageSummary := "temperature data logger based on the DS18B20 sensor"
 

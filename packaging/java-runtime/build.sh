@@ -99,7 +99,7 @@ Version: $JAVA_VERSION-$PACKAGE_REVISION
 Architecture: $arch
 Section: java
 Priority: optional
-Maintainer: Toby Weston <toby@temperature-machine.com>
+Maintainer: Toby Weston
 Installed-Size: $(du -sk "$package" | cut -f1)
 Depends: libc6, zlib1g, libfreetype6, libfontconfig1, fonts-dejavu-core
 Description: Java 11 runtime for temperature-machine
