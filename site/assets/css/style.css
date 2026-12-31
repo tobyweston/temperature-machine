@@ -64,13 +64,17 @@ input[type=radio] { width: 20px; height: 20px; margin: 0; accent-color: var(--in
 .steps li { padding-top: 14px; border-top: 4px solid var(--ink); }
 .steps b { display: block; margin-bottom: 8px; font: 600 clamp(20px, 2.1vw, 28px)/1.3 var(--mono); letter-spacing: -.06em; white-space: nowrap; }
 
-.house { width: 100%; }
-.house text { font: 600 21px var(--mono); letter-spacing: -.05em; fill: var(--ink); }
-.house text:first-child { text-anchor: middle; }
-.house .right { text-anchor: end; }
-.house .server { font-size: 18px; text-anchor: middle; fill: var(--silk); }
-.signal { fill: none; stroke: var(--red); stroke-width: 4; stroke-dasharray: 3 11; stroke-linecap: round; }
-.pi rect { fill: var(--mask); stroke: var(--ink); stroke-width: 4; }
+.examples { background: var(--silk); }
+.slides { display: grid; grid-auto-flow: column; grid-auto-columns: min(86%, 960px); gap: 24px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter); scrollbar-width: none; list-style: none; }
+.slides::-webkit-scrollbar { display: none; }
+.slides li { scroll-snap-align: start; }
+.slides img { width: 100%; border-radius: 10px; }
+.slides figcaption { padding-top: 14px; color: var(--ink); font-size: 18px; }
+.slides b { display: block; font-size: 21px; }
+.controls { display: flex; gap: 12px; }
+.controls[hidden] { display: none; }
+.controls button { min-height: 44px; padding: 8px 18px; border: 2px solid var(--mask); border-radius: 6px; background: none; color: var(--mask-deep); font: 700 17px var(--body); cursor: pointer; }
+.controls button:hover { background: var(--mask); color: var(--silk); }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 48px; }
 .facts b { display: block; font-size: 21px; }
 
@@ -139,9 +143,6 @@ figcaption { padding-top: 8px; color: var(--soft); font-size: 16px; }
   body { font-size: 17px; }
   .hero p, .intro p { font-size: 18px; }
   .top nav { gap: 18px; }
-  .house text { font-size: 30px; }
-  .house .right { text-anchor: end; }
-.house .server { font-size: 24px; }
   .file { padding: 16px; font-size: 11px; letter-spacing: -.06em; }
   .gallery { grid-template-columns: minmax(0, 1fr); }
 }

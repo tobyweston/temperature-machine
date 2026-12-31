@@ -28,3 +28,41 @@ function show() {
 
 document.querySelector('.decoder').addEventListener('input', show);
 show();
+
+// The examples move on by themselves until the reader takes over, and never for people who ask for less motion.
+const slides = document.querySelector('.slides');
+const controls = document.querySelector('.controls');
+const play = controls.querySelector('[data-play]');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let playing = !calm.matches;
+let inView = false;
+let resting = false;
+
+function current() {
+  const lefts = [...slides.children].map(slide => Math.abs(slide.getBoundingClientRect().left - slides.children[0].getBoundingClientRect().left - slides.scrollLeft));
+  const atEnd = slides.scrollLeft >= slides.scrollWidth - slides.clientWidth - 2;
+  return atEnd ? lefts.length - 1 : lefts.indexOf(Math.min(...lefts));
+}
+
+function move(step) {
+  const next = (current() + step + slides.children.length) % slides.children.length;
+  const left = slides.children[next].getBoundingClientRect().left - slides.children[0].getBoundingClientRect().left;
+  slides.scrollTo({left, behavior: calm.matches ? 'auto' : 'smooth'});
+}
+
+function setPlaying(value) {
+  playing = value;
+  play.textContent = playing ? 'Pause' : 'Play';
+}
+
+controls.hidden = false;
+setPlaying(playing);
+controls.addEventListener('click', ({target}) => {
+  if (target === play) return setPlaying(!playing);
+  if (target.dataset.step) { setPlaying(false); move(Number(target.dataset.step)); }
+});
+for (const event of ['pointerdown', 'wheel', 'keydown']) slides.addEventListener(event, () => setPlaying(false), {passive: true});
+slides.addEventListener('pointerenter', () => { resting = true; });
+slides.addEventListener('pointerleave', () => { resting = false; });
+new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }, {threshold: .5}).observe(slides);
+setInterval(() => { if (playing && inView && !resting && !document.hidden) move(1); }, 5000);

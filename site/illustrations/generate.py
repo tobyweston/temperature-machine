@@ -29,10 +29,11 @@ def attach(data, mime):
 
 
 def render(svg):
+    height = re.search(r'<svg[^>]* height="(\d+)"', svg.read_text())
     with tempfile.TemporaryDirectory() as folder:
         shot = Path(folder) / "guide.png"
         subprocess.run([CHROME, "--headless=new", f"--user-data-dir={folder}/chrome", "--no-first-run", "--hide-scrollbars",
-                        "--window-size=1200,900", f"--screenshot={shot}", svg.as_uri()], check=True, capture_output=True, timeout=40)
+                        f"--window-size=1200,{height.group(1) if height else 900}", f"--screenshot={shot}", svg.as_uri()], check=True, capture_output=True, timeout=40)
         return shot.read_bytes()
 
 
