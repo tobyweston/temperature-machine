@@ -176,3 +176,5 @@ test of the packaged jar, as the unit tests run against unshrunk classes.
 * Remove references to gitter for getting help
 * Check the old debian package/folder structure on robotooling.com
 * Figure out if we can upgrade the Pi Zero to a newer Raspberry Pi OS (document the Ansible approach and/or blog about it like https://baddotrobot.com/blog/2019-08-29-upgrade-raspian-stretch-to-buster/)
+* Fix https://github.com/tobyweston/temperature-machine/issues/113
+* Fix https://github.com/tobyweston/temperature-machine/pull/78
