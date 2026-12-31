@@ -78,7 +78,7 @@ domain is registered until January 2028. It's served by GitHub Pages from the `g
 |---|---|
 | `deb http://robotooling.com/debian ./` (docs before September 2019) | Was a 404: commit `e899615` (1 September 2019) moved to a new layout and deleted the old `Packages` files. **Restored** 31 December 2026 (`0fcef0f`) |
 | `deb http://robotooling.com/debian stable temperature-machine` (docs since) | Works on 32-bit, once the key is added |
-| The same, on 64-bit Raspberry Pi OS | Nothing offered: only `armhf` is published |
+| The same, on 64-bit Raspberry Pi OS | Nothing offered: only `armhf` is published. The new packages cover it, see below |
 
 To do:
 
@@ -86,13 +86,18 @@ To do:
    layout into `debian/`. The release script doesn't do this and replaces the whole folder, so running it as it is
    breaks the older address again. The steps are in the README on `robotooling`'s `gh-pages` branch.
 2. **Publish both packages:** `temperature-machine` and its Java, `temperature-machine-jre`. The release script's
-   `temperature-machine_*.deb` pattern misses the second.
+   `temperature-machine_*.deb` pattern misses the second. Java has one `.deb` for 32-bit (`armhf`) and one for 64-bit
+   (`arm64`); the app's `.deb` suits both.
 3. Find the passphrase for key `00258F48226612AE` (created August 2019, no expiry), and back up the key. If it can't be
    found, create a new key, and tell people to add it in the release notes and install docs.
 4. Sign the older address too (a `Release` file). Without one it only works for installs with `trusted=yes` in that line,
    like the `study` Pi, which was offered 2.2.1 and could download it.
 5. Replace `apt-key` in the install docs: Trixie no longer has it.
-6. Decide whether 64-bit Raspberry Pi OS is supported.
+6. **Publish for 64-bit as well as 32-bit.** We support both, so pass `-architectures=armhf,arm64` to `aptly`. `aptly`
+   can't add an architecture to something already published, so publish afresh rather than with `publish update`. Keep
+   `Origin` and `Label` as `. stable`, or `apt-get update` fails for existing customers. Tried on 31 December 2026 in
+   64-bit Debian containers (Buster to Trixie) with fake sensors: it installs, runs and shows readings, using about
+   210MB. Not tried on a real 64-bit Pi, or as a `systemd` service.
 
 To test: install the published 2.2.1 on a Pi, record some data, upgrade with `apt-get`, then check history, config,
 start on boot, mixed clients, and going back to 2.2.1.
@@ -178,7 +183,7 @@ is the best documented option. Not tested on a real Pi.
 - Default JVM heap is 128MB with the serial collector (was 256-512MB).
 - `-Xlint` and `-Xfatal-warnings` are off, and the scoverage and scalafix plugins are removed. The build has a
   few deprecation warnings (rrd4j graph API).
-- The `.deb` depends on `java11-runtime-headless`. A Zulu tarball install won't satisfy that.
+- The `.deb` depends on our own Java package, `temperature-machine-jre` (see `packaging/java-runtime`).
 
 ## Checked on macOS (arm64)
 
