@@ -1,6 +1,6 @@
 package bad.robot.temperature
 
-import java.net.InetAddress
+import java.net.{InetAddress, NetworkInterface}
 
 import bad.robot.temperature.client.HttpUpload.allNetworkInterfaces
 import cats.data.NonEmptyList
@@ -16,14 +16,17 @@ object IpAddress {
   implicit val encoder: Encoder[IpAddress] = deriveEncoder[IpAddress]
   implicit val decoder: Decoder[IpAddress] = deriveDecoder[IpAddress]
 
-  val currentIpAddress: NonEmptyList[Option[InetAddress]] = {
+  // looked up each time, as the network may not be up when we start, and the address can change
+  def currentIpAddress: NonEmptyList[Option[InetAddress]] = addressesOf(allNetworkInterfaces)
+
+  def addressesOf(interfaces: List[NetworkInterface]): NonEmptyList[Option[InetAddress]] = {
     val addresses = for {
-      interface <- allNetworkInterfaces
+      interface <- interfaces
       address   <- interface.getInetAddresses.asScala
       ip        <- if (isIpAddress(address.getHostAddress)) Some(address) else None
     } yield Some(ip)
 
-    NonEmptyList(addresses.head, addresses.tail)
+    NonEmptyList.fromList(addresses).getOrElse(NonEmptyList.one(None))
   }
   
 }
