@@ -63,8 +63,8 @@ def main():
                    if settings.get("freedom") == "loose" else "Keep its content, labels, arrangement and every connection exactly.")
         images.append(attach(render(HERE / settings["layout"]), "image/png"))
     if "reference" in settings:
-        prompt += ("\n\nREFERENCE\nThe last attached image is a photo of the real object. Use it only to get the look of the parts "
-                   "right. Do not copy its angle, background or lighting.")
+        prompt += "\n\nREFERENCE\nThe last attached image is " + settings.get("shows", "a photo of the real object. Use it only to "
+                   "get the look of the parts right. Do not copy its angle, background or lighting.")
         images.append(attach((HERE / settings["reference"]).read_bytes(), "image/jpeg"))
     model = options.model or settings["model"]
     body = json.dumps({"model": model, "input": [{"type": "text", "text": prompt}, *images], "response_format": {
