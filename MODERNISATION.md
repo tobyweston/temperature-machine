@@ -45,10 +45,10 @@ The Java runtime is a separate, larger download that this target doesn't cover.
 
 Known obstacles, from the published package and the current build:
 
-- **Package address (blocker):** `apt` on older installs gets a 404 from robotooling.com, so they'd never see a new
-  release. See "The package repository" below.
-- **Signing key (blocker):** a new release has to be signed with the key customers already trust. It isn't in
-  the development Mac's `gpg` keyring. Find it, or everyone who added the old key has to add a new one by hand.
+- **Package address:** fixed for now. Older installs use an address that was a 404 from 2019 until 31 December 2026.
+  Every release has to publish to both addresses. See "The package repository" below.
+- **Signing key (blocker):** a new release has to be signed with the key customers already trust. We have the key, but
+  not its passphrase. Without that we need a new key, which everyone who added the old one has to add by hand.
 - **Version number:** the build is still 2.2.1, the same as the published release, so `apt` won't offer it. Raise it.
 - **Java (blocker):** 2.2.1 depends on `openjdk-8-jdk`; the new version needs Java 11, and no packaged one is known to
   suit a Pi Zero (ARMv6). Azul's Java 11 works: tried on a Zero on 31 December 2026. `packaging/java-runtime` is a
@@ -76,20 +76,23 @@ domain is registered until January 2028. It's served by GitHub Pages from the `g
 
 | Set up with | Result |
 |---|---|
-| `deb http://robotooling.com/debian ./` (docs before September 2019) | 404. Commit `e899615` (1 September 2019) moved to a new layout and deleted the old `Packages` files |
+| `deb http://robotooling.com/debian ./` (docs before September 2019) | Was a 404: commit `e899615` (1 September 2019) moved to a new layout and deleted the old `Packages` files. **Restored** 31 December 2026 (`0fcef0f`) |
 | `deb http://robotooling.com/debian stable temperature-machine` (docs since) | Works on 32-bit, once the key is added |
 | The same, on 64-bit Raspberry Pi OS | Nothing offered: only `armhf` is published |
 
 To do:
 
-1. Put `Packages` and `Packages.gz` back at the old address, as copies of the new ones. Tried on the Pi against a local
-   copy: it was offered 2.2.1 with no change to its settings. This covers installs whose line has `trusted=yes`; without
-   it, `apt` also wants a signed `Release` file there.
-2. Make the release script write both layouts, or the next release deletes the old one again. It also needs to add the
-   Java package, which its `temperature-machine_*.deb` pattern misses.
-3. Find the private half of key `00258F48226612AE` (created August 2019, no expiry), and back it up.
-4. Replace `apt-key` in the install docs: Trixie no longer has it.
-5. Decide whether 64-bit Raspberry Pi OS is supported.
+1. **Publish both addresses with every release.** The older one needs `Packages` and `Packages.gz` copied from the new
+   layout into `debian/`. The release script doesn't do this and replaces the whole folder, so running it as it is
+   breaks the older address again. The steps are in the README on `robotooling`'s `gh-pages` branch.
+2. **Publish both packages:** `temperature-machine` and its Java, `temperature-machine-jre`. The release script's
+   `temperature-machine_*.deb` pattern misses the second.
+3. Find the passphrase for key `00258F48226612AE` (created August 2019, no expiry), and back up the key. If it can't be
+   found, create a new key, and tell people to add it in the release notes and install docs.
+4. Sign the older address too (a `Release` file). Without one it only works for installs with `trusted=yes` in that line,
+   like the `study` Pi, which was offered 2.2.1 and could download it.
+5. Replace `apt-key` in the install docs: Trixie no longer has it.
+6. Decide whether 64-bit Raspberry Pi OS is supported.
 
 To test: install the published 2.2.1 on a Pi, record some data, upgrade with `apt-get`, then check history, config,
 start on boot, mixed clients, and going back to 2.2.1.
