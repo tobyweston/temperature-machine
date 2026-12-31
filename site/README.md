@@ -20,7 +20,5 @@ keep every link relative. Run `npm run build` again after an edit.
 
 ## Publishing
 
-    ./publish.sh          # build, and show what would change
-    ./publish.sh --push   # and put it live
-
-This replaces the contents of the `gh-pages` branch.
+Push a change in this folder to `master`, and the "Publish site" action (`.github/workflows/site.yml`) tests it, builds it
+and puts it live. You can also run the action by hand from the repository's Actions tab.
