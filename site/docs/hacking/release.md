@@ -5,7 +5,7 @@ title: Releasing
 
 # Release Overview
 
-> This describes the released version, 2.2.1. The `master` branch has moved on since, so check out the `v2.2.1` tag to follow along.
+> This describes how 2.2.1 was released. For newer versions, see [Releasing](https://github.com/tobyweston/temperature-machine/blob/master/DEVELOPERS.md#releasing) in the developer's README.
 
 The general process is perhaps a little unconventional, we have three elements to consider.
 

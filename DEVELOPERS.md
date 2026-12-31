@@ -35,3 +35,32 @@ Website, from the `site` folder:
     npm test
 
 Nothing runs these automatically yet, so run them before pushing.
+
+## Releasing
+
+`release_debian_package.sh` builds and signs the packages, tags the release and publishes it to
+[robotooling.com](https://robotooling.com), where people's Pis will be offered it straight away.
+
+### Setup
+
+- `brew install aptly gnupg`, plus sbt, Node and Docker (running).
+- The private signing key, `00258F48226612AE`, in your `gpg` keyring, and its passphrase. Check both with:
+
+      export GPG_TTY=$(tty); echo test | gpg --clearsign -u 00258F48226612AE
+
+### Release
+
+1. Set the new version in `version.sbt`, commit and push. It releases what's on GitHub's `master`, not your working folder.
+2. Run it with the matching tag:
+
+       ./release_debian_package.sh v2.3
+
+3. It runs the tests and builds everything, then lists what it's about to release. Type the tag to go ahead. Nothing is
+   pushed before that, so you can stop there, or run it again if something fails.
+4. It waits for the release to appear on the site, for both [new and older
+   installs](https://github.com/tobyweston/robotooling/tree/gh-pages#the-debian-repository-has-two-addresses-publish-both).
+5. Run `git pull`, then write up the release on [GitHub](https://github.com/tobyweston/temperature-machine/releases).
+
+There are two packages: `temperature-machine`, and the Java it runs on, `temperature-machine-jre` (see
+`packaging/java-runtime`). The Java one is only built when its version is new. If you change how it's built, raise its
+`PACKAGE_REVISION`.
