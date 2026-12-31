@@ -4,7 +4,7 @@ val latestSha = settingKey[String]("latest-sha")
 
 ThisBuild / latestSha := "git rev-parse HEAD".!!.trim.take(6)
 
-version := "2.2.1"
+version := "2.3"
 
 lazy val root = (project in file(".")).
   enablePlugins(BuildInfoPlugin).
