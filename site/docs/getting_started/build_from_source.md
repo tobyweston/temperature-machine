@@ -3,7 +3,7 @@ layout: docs
 title: Build From Source
 ---
 
-# Build From Source
+# Build From Source [![CI](https://github.com/tobyweston/temperature-machine/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/tobyweston/temperature-machine/actions/workflows/ci.yml)
 
 > These steps build the released version, 2.2.1. Most people should [install](installing.html) it instead.
 
