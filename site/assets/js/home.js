@@ -36,7 +36,7 @@ const play = controls.querySelector('[data-play]');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let playing = !calm.matches;
 let inView = false;
-let resting = false;
+let touching = false;
 
 // Where the row can stop. The last pictures share a stop when they're already in view together.
 function stops() {
@@ -64,8 +64,11 @@ controls.addEventListener('click', ({target}) => {
   if (target === play) return setPlaying(!playing);
   if (target.dataset.step) { setPlaying(false); move(Number(target.dataset.step)); }
 });
-for (const event of ['pointerdown', 'wheel', 'keydown']) slides.addEventListener(event, () => setPlaying(false), {passive: true});
-slides.addEventListener('pointerenter', () => { resting = true; });
-slides.addEventListener('pointerleave', () => { resting = false; });
+// Only moving the pictures sideways counts as taking over. Scrolling down the page past them doesn't.
+slides.addEventListener('wheel', ({deltaX, deltaY}) => { if (Math.abs(deltaX) > Math.abs(deltaY)) setPlaying(false); }, {passive: true});
+slides.addEventListener('keydown', ({key}) => { if (['ArrowLeft', 'ArrowRight'].includes(key)) setPlaying(false); });
+slides.addEventListener('touchmove', () => { touching = true; }, {passive: true});
+for (const event of ['touchend', 'touchcancel']) slides.addEventListener(event, () => { touching = false; });
+slides.addEventListener('scroll', () => { if (touching) setPlaying(false); }, {passive: true});
 new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }, {threshold: .5}).observe(slides);
-setInterval(() => { if (playing && inView && !resting && !document.hidden) move(1); }, 5000);
+setInterval(() => { if (playing && inView && !document.hidden) move(1); }, 5000);
