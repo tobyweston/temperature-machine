@@ -16,7 +16,7 @@
     "uplot": "^1.6.32"
   },
   "devDependencies": {
-    "cypress": "^15.11.0",
+    "cypress": "^15.21.2",
     "vite": "^8.4.6",
     "ws": "^8.23.4"
   }
