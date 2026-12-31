@@ -4,9 +4,11 @@
 
 1. Run on a current, supported stack.
 2. Keep working on a resource-constrained Pi (Zero: ARMv6, 512MB).
-3. **Keep the download and installed package small.** Proposed target: 10MB or less, which is what ProGuard
-   achieved in 2018. Today it is about 41MB.
-4. Keep existing data, config files and the HTTP API working.
+3. **Keep the download and installed package small.** Proposed target: 10MB or less. Today it is about
+   41MB; the last published release (2.2.1, shrunk with ProGuard) was 16MB.
+4. **Seamless upgrade for existing customers.** Someone running the old version upgrades with the usual `apt-get`
+   commands and carries on: same history, config, hosts and web address, with nothing to redo by hand.
+   This applies to every phase below, and nothing is released until it holds.
 
 ## Plan
 
@@ -18,10 +20,11 @@
 | 4. Package size | See below | Package meets the target and passes a smoke test |
 | 5. Tools rethink | Decide on storage and the web stack before spending long on shrinking them; see below | Decisions recorded here |
 | 6. Build and release | Replace Travis; fix `start.sh`, `deploy.sh` and the release script; sort out how Java 11 gets onto the Pi | A release can be built and installed from scratch |
-| 7. Docs site | GitHub Pages in place of the lapsed domain; update user docs for Java 11 | Site live on `github.io` |
-| 8. Web UI | `temperature-machine-ui` (React 15, not yet reviewed), then rebuild the bundled app | Reviewed and planned separately |
+| 7. Upgrade path | See "Upgrading existing installs" below | A real 2.2.1 install upgrades cleanly, and can be rolled back |
+| 8. Docs site | GitHub Pages in place of the lapsed domain; update user docs for Java 11 | Site live on `github.io` |
+| 9. Web UI | **Done:** rewritten, moved into `ui/` with its history, and built when packaging. Left: archive the old `temperature-machine-ui` repository, and the recommendations in `ui/BACKEND.md` | Old repository archived |
 
-Phases 3 and 4 don't depend on the Pi trial and can start now. The lapsed custom domain (phase 7) can be
+Phases 3 and 4 don't depend on the Pi trial and can start now. The lapsed custom domain (phase 8) can be
 removed from GitHub Pages settings at any time.
 
 ## Package size
@@ -31,13 +34,34 @@ Library jars are about 38MB of the total and our own jar 3MB. The largest are `c
 
 Try in this order, measuring the `.deb` after each:
 
-1. Drop what ships but isn't needed. The web app's JavaScript source map alone is 7.1MB uncompressed, inside
-   our own jar; the script it describes is 1.0MB.
+1. Drop what ships but isn't needed. **Done** for the web app: the new one has no source map or fonts, which took our
+   own jar from 3MB to 0.6MB.
 2. ProGuard again, with a current version (see the note below). Likely the largest saving.
 3. Lighter dependencies, for example a smaller logging library than log4j (`/log` parses its output).
 4. If updates still cost too much, package the rarely changing libraries separately from the app.
 
 The Java runtime is a separate, larger download that this target doesn't cover.
+
+## Upgrading existing installs
+
+Known obstacles, from the published package and the current build:
+
+- **Version number:** the build is still 2.2.1, the same as the published release, so `apt` won't offer it. Raise it.
+- **Java:** 2.2.1 depends on `openjdk-8-jdk`; the new package needs a Java 11 runtime. If the customer's Raspberry Pi
+  OS can't supply one that runs on their Pi, the upgrade is held back or the service won't start. Biggest risk.
+- **The `pi` user:** the service runs as `pi`, which newer Raspberry Pi OS images don't create by default.
+- **Edited settings:** check that customers' changes to `application.ini` survive, including old memory settings
+  that are too large for a Pi Zero.
+- **Mixed versions:** clients and servers won't all be upgraded at once. Old clients must work with a new server and
+  the reverse.
+- **Data:** the new version reads an old `.rrd` file (checked on macOS). Any move to SQLite must import it
+  automatically and keep the original.
+- **Scripts using the API:** the CSV date format has changed. Decide whether to restore the old one.
+- **Web app:** browsers may hold the old UI for up to a year, as static files are cached that long.
+- **Install instructions:** the key server they use needs checking, and links point at the lapsed domain.
+
+To test: install the published 2.2.1 on a Pi, record some data, upgrade with `apt-get`, then check history, config,
+start on boot, mixed clients, and going back to 2.2.1.
 
 ## Tools rethink
 
