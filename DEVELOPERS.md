@@ -36,6 +36,15 @@ Website, from the `site` folder:
 
 Nothing runs these automatically yet, so run them before pushing.
 
+## Start-up time
+
+Java spends most of a cold start on a Pi Zero loading our classes. So a few minutes after an install or upgrade, the
+service saves that work to an archive in `~/.cache/temperature-machine` (as the `pi` user), and later starts use it. The
+first start after an install or upgrade is still a slow one.
+
+It's all in `packaging/class-archive.sh`, which becomes part of the launcher script. It only applies to the installed
+service using our own Java, not to `sbt stage`. Pis with 256MB of memory go without. The archive is safe to delete: the next start makes a new one.
+
 ## Releasing
 
 `release_debian_package.sh` builds and signs the packages, tags the release and publishes it to
