@@ -21,11 +21,10 @@
 | 5. Tools rethink | Decide on storage and the web stack before spending long on shrinking them; see below | Decisions recorded here |
 | 6. Build and release | Replace Travis; fix `start.sh`, `deploy.sh` and the release script; sort out how Java 11 gets onto the Pi | A release can be built and installed from scratch |
 | 7. Upgrade path | See "Upgrading existing installs" below | A real 2.2.1 install upgrades cleanly, and can be rolled back |
-| 8. Docs site | GitHub Pages in place of the lapsed domain; update user docs for Java 11 | Site live on `github.io` |
+| 8. Docs site | **Done:** live on `github.io`, describing 2.2.1. Left: update it for Java 11 when the new version is released, and replace the old domain elsewhere (see below) | Docs match the new release |
 | 9. Web UI | **Done:** rewritten, moved into `ui/` with its history, and built when packaging. Left: archive the old `temperature-machine-ui` repository, and the recommendations in `ui/BACKEND.md` | Old repository archived |
 
-Phases 3 and 4 don't depend on the Pi trial and can start now. The lapsed custom domain (phase 8) can be
-removed from GitHub Pages settings at any time.
+Phases 3 and 4 don't depend on the Pi trial and can start now.
 
 ## Package size
 
@@ -157,19 +156,12 @@ is the best documented option. Not tested on a real Pi.
 
 ## Notes to come back to
 
-### Docs site (sbt-microsites)
-A site will probably be needed at some point. `site.sbt` is renamed to `site.sbt.disabled`, so it can't currently
-be rebuilt from this branch. The pages are still in `site/`, and the last built copy is on the `gh-pages` branch
-(last updated November 2019). Still to decide: whether to upgrade sbt-microsites or move to another generator.
+### Docs site
+Live at `tobyweston.github.io/temperature-machine`, built from `site/` (see its README). It describes the released
+version, so don't document unreleased changes there until they ship. The `temperature-machine.com` domain was
+allowed to lapse and now redirects to an unrelated site. Still to do:
 
-**Decided:** the `temperature-machine.com` domain was allowed to lapse and now redirects to an unrelated site.
-Revisit, and look to host on GitHub Pages (`tobyweston.github.io/temperature-machine`) instead. When doing so:
-
-- Remove the custom domain in the repository's Pages settings and the `CNAME` files (`gh-pages` branch and
-  `site/src/main/tut/CNAME`), or the GitHub address keeps redirecting to the lapsed domain.
-- Set the site's base URL for the `/temperature-machine` path.
-- Replace the old domain in the README, `DEVELOPERS.md`, docs, `--help` text, man page, `deploy.sh` and the UI
-  (then rebuild the bundled web app).
+- Replace the old domain in `DEVELOPERS.md`, the `--help` text, man page and `deploy.sh`.
 - Change the maintainer email in `package.sbt`: it is on the old domain, so its new owner could receive that mail.
 
 ### ProGuard
