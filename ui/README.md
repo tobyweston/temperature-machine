@@ -49,11 +49,25 @@ The result goes in `build`, which isn't committed. You don't need to run this fo
 
 ## Testing
 
-    npm test
+The first time, install the packages and the browser that [Playwright](https://playwright.dev) uses (about 190 MB, kept
+outside the project). Install the browser again after updating Playwright. Packaging doesn't need it.
 
-This runs the unit tests, then builds the UI and runs the [Playwright](https://playwright.dev) tests in `e2e` against it
-and the mock server. The first time, and after updating Playwright, download the browser it uses (about 190 MB):
-
+    npm ci
     npx playwright install --only-shell chromium
 
-Packaging doesn't need that browser.
+Then run everything:
+
+    npm test
+
+Or part of it:
+
+    npm run test:unit                     # the calculations in src/model.js and src/format.js; no browser needed
+    npm run test:e2e                      # build the UI, then run the browser tests in e2e
+    npx playwright test -g "dense view"   # browser tests by name, against the last build
+
+The browser tests start the mock server themselves, on port 11911, so a mock or real temperature-machine on 11900 isn't
+in the way. They don't test against the real backend.
+
+When a browser test fails, it prints a command to open a recording of it, like this one:
+
+    npx playwright show-trace test-results/<test>/trace.zip
