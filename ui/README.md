@@ -15,6 +15,11 @@ Drag across a chart to zoom in and double-click to zoom out.
 With an older server that doesn't export 7 and 30 days as data, those appear as images it has drawn.
 [BACKEND.md](BACKEND.md) covers that, and what it would take to keep years of history.
 
+## Browsers
+
+Chrome 87, Edge 88, Firefox 78 and Safari 14.1 (iOS 14.5), or newer. `build.target` in `vite.config.js` sets this. The tests
+run in a current Chromium only, so the older ones are a target, not something that's tested.
+
 ## Development
 
 The UI has its own build and is separate from the backend's, so run everything here from the `ui` folder. You'll need
