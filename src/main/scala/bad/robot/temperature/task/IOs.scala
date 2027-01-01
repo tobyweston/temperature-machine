@@ -8,7 +8,7 @@ import bad.robot.temperature.rrd.RrdFile.MaxSensors
 import bad.robot.temperature.rrd.{Host, RrdFile}
 import bad.robot.temperature.server.AllTemperatures
 import bad.robot.temperature.task.Scheduler.ScheduledExecutorServiceOps
-import bad.robot.temperature.{FixedTimeMeasurementWriter, JsonExport, TemperatureWriter, XmlExport}
+import bad.robot.temperature.{Error, FixedTimeMeasurementWriter, JsonExport, TemperatureWriter, XmlExport}
 import cats.effect.IO
 import cats.implicits._
 
@@ -41,6 +41,19 @@ object IOs {
       _     <- info(s"Monitoring sensor file(s) on '${host.name}' ${sensors.mkString("\n\t", "\n\t", "\n")}")
       tasks <- IO(executor.schedule(1 second, RecordTemperature(SensorReader(host, sensors, health), destination, Log)))
     } yield tasks
+  }
+
+  /**
+    * A server is still useful without a sensor of its own, as it records other machines' temperatures. So rather than wait
+    * for one, this looks for it in the background. A sensor can be slow to appear when a Pi starts, or be plugged in later.
+    */
+  def recordWhenFound(find: => Either[Error, List[SensorFile]], frequency: FiniteDuration = 1 minute)(record: List[SensorFile] => IO[_]): IO[Unit] = {
+    def keepLooking: IO[Unit] = IO.sleep(frequency) *> IO.blocking(find).flatMap(_.fold(_ => keepLooking, record(_).void))
+
+    IO.blocking(find).flatMap {
+      case Right(sensors) => record(sensors).void
+      case Left(cause)    => error(s"${cause.message}. Other machines' temperatures will still be recorded. Looking again every $frequency") *> keepLooking.start.void
+    }
   }
 
   def graphing(implicit hosts: List[Host]) = {
