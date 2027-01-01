@@ -3,7 +3,7 @@ package bad.robot.temperature.client
 import java.net.InetAddress
 
 import bad.robot.logging.{error, _}
-import bad.robot.temperature.ds18b20.SensorFile
+import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth}
 import bad.robot.temperature.ds18b20.SensorFile._
 import bad.robot.temperature.rrd.Host
 import bad.robot.temperature.rrd.RrdFile._
@@ -20,8 +20,9 @@ object Client {
       _        <- info(s"Initialising client '${Host.local.name}' (with ${sensors.size} of a maximum of $MaxSensors sensors)...")
       server   <- IO.blocking(DiscoveryClient.discover)
       _        <- info(s"Server discovered on ${server.getHostAddress}, monitoring temperatures...")
-      _        <- record(Host.local, sensors, HttpUpload(server, http))
-      exitCode <- ClientsLogHttpServer(clientHttpPort).use { _ =>
+      health    = SensorHealth()
+      _        <- record(Host.local, sensors, HttpUpload(server, http), health)
+      exitCode <- ClientsLogHttpServer(clientHttpPort, health).use { _ =>
                     info(s"HTTP Server started to serve logs on http://${InetAddress.getLocalHost.getHostAddress}:$clientHttpPort") *> IO.never[ExitCode]
                   }
     } yield exitCode

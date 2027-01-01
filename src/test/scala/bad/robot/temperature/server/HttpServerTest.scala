@@ -4,6 +4,7 @@ import cats.effect.unsafe.implicits.global
 import java.io._
 
 import bad.robot.temperature.Files
+import bad.robot.temperature.ds18b20.SensorHealth
 import bad.robot.temperature.rrd.Host
 import cats.effect.IO
 import org.http4s.Method.GET
@@ -17,7 +18,7 @@ import scala.concurrent.duration._
 class HttpServerTest extends Specification with AfterAll {
 
   // port 0 picks any free port, so a busy port on the build machine can't break (or fool) the test
-  val (server, stopServer) = new HttpServer(0, List(Host("example"))).build(AllTemperatures(), Connections()).allocated.unsafeRunSync()
+  val (server, stopServer) = new HttpServer(0, List(Host("example"))).build(AllTemperatures(), Connections(), SensorHealth()).allocated.unsafeRunSync()
   val (client, stopClient) = EmberClientBuilder.default[IO].build.allocated.unsafeRunSync()
 
   "index.html can be loaded" >> {
@@ -67,6 +68,10 @@ class HttpServerTest extends Specification with AfterAll {
 
   "get version info" >> {
     assertOk(Request(GET, path("/version")))
+  }
+
+  "get info about the machine" >> {
+    assertOk(Request(GET, path("/machine")))
   }
 
   def assertOk(request: Request[IO]) = {

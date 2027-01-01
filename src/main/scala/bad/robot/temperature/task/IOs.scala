@@ -3,7 +3,7 @@ package bad.robot.temperature.task
 import java.util.concurrent.Executors._
 
 import bad.robot.logging._
-import bad.robot.temperature.ds18b20.{SensorFile, SensorReader}
+import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth, SensorReader}
 import bad.robot.temperature.rrd.RrdFile.MaxSensors
 import bad.robot.temperature.rrd.{Host, RrdFile}
 import bad.robot.temperature.server.AllTemperatures
@@ -35,11 +35,11 @@ object IOs {
     } yield tasks
   }
   
-  def record(host: Host, sensors: List[SensorFile], destination: TemperatureWriter) = {
+  def record(host: Host, sensors: List[SensorFile], destination: TemperatureWriter, health: SensorHealth) = {
     val executor = newSingleThreadScheduledExecutor(TemperatureMachineThreadFactory("reading-thread"))
     for {
       _     <- info(s"Monitoring sensor file(s) on '${host.name}' ${sensors.mkString("\n\t", "\n\t", "\n")}")
-      tasks <- IO(executor.schedule(1 second, RecordTemperature(SensorReader(host, sensors), destination, Log)))
+      tasks <- IO(executor.schedule(1 second, RecordTemperature(SensorReader(host, sensors, health), destination, Log)))
     } yield tasks
   }
 

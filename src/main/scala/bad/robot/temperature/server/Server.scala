@@ -6,7 +6,7 @@ import bad.robot.logging._
 import bad.robot.temperature.Error
 import bad.robot.temperature.CommandLineError
 import bad.robot.temperature.client.{HttpClient, HttpUpload}
-import bad.robot.temperature.ds18b20.SensorFile
+import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth}
 import bad.robot.temperature.ds18b20.SensorFile._
 import bad.robot.temperature.rrd.{Host, Rrd}
 import bad.robot.temperature.task.IOs._
@@ -23,9 +23,9 @@ object Server {
     } yield ()
   }
 
-  private def http(temperatures: AllTemperatures, connections: Connections, onceListening: IO[_])(implicit hosts: List[Host]): IO[ExitCode] = {
+  private def http(temperatures: AllTemperatures, connections: Connections, health: SensorHealth, onceListening: IO[_])(implicit hosts: List[Host]): IO[ExitCode] = {
     val port = 11900
-    HttpServer(port, hosts).build(temperatures, connections).use { _ =>
+    HttpServer(port, hosts).build(temperatures, connections, health).use { _ =>
       info(s"HTTP Server started on http://${InetAddress.getLocalHost.getHostAddress}:$port") *> onceListening *> IO.never
     }
   }
@@ -37,9 +37,10 @@ object Server {
         _        <- init(hosts)
         _        <- discovery
         _        <- gather(temperatures, Rrd(hosts))
-        reading   = record(Host.local, sensors, HttpUpload(InetAddress.getLocalHost, client))
+        health    = SensorHealth()
+        reading   = record(Host.local, sensors, HttpUpload(InetAddress.getLocalHost, client), health)
         // drawing the charts takes a Pi Zero most of a minute, so leave them until people can see the current temperatures
-        exitCode <- http(temperatures, connections, reading *> graphing *> exportJson)
+        exitCode <- http(temperatures, connections, health, reading *> graphing *> exportJson)
       } yield exitCode
     }
   }
