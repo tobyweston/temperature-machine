@@ -34,6 +34,7 @@ export function Room(view) {
   const summary = summaries[only ? number : 'room'];
   const change = day.history ? changeOverHour(day.history.times, only ? only.values : room.mean, now) : null;
   const missing = absence(room, live, day, zone);
+  const working = room.sensors.filter(({now}) => now !== null).length;
 
   return <>
     <p class="back"><a href={only ? roomLink(name) : '#/'}>← {only ? name : 'All rooms'}</a></p>
@@ -41,7 +42,7 @@ export function Room(view) {
       <div>
         <h1>{name}{only && ` sensor ${number}`}</h1>
         <p class="now">{degrees(now)}{now !== null && <small>°</small>}</p>
-        <p class="detail">{missing || (only ? only.id : room.sensors.length > 1 ? `Average of ${room.sensors.length} sensors` : room.sensors[0].id)}</p>
+        <p class="detail">{missing || (only ? only.id : working < room.sensors.length ? `${working} of ${room.sensors.length} sensors working` : working > 1 ? `Average of ${working} sensors` : room.sensors[0].id)}</p>
       </div>
       <dl>
         <div><dt>Past hour</dt><dd>{signed(change)}{change !== null && '°'}</dd></div>

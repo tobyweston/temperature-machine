@@ -114,6 +114,13 @@ test('adds a machine when it starts reporting', async ({page}) => {
   await expect(page.locator('tr').filter({hasText: 'study'})).toContainText('127.0.0.1');
 });
 
+test('averages the working sensors when one has failed', async ({page}) => {
+  const sensors = [{name: '28-0', temperature: {celsius: null}}, {name: '28-1', temperature: {celsius: 21}}];
+  await page.routeWebSocket('/temperatures/live', socket => socket.send(JSON.stringify({measurements: [{host: {name: 'bedroom1'}, seconds: 1, sensors}]})));
+  await page.goto('/#/room/bedroom1');
+  await expect(page.locator('.hero')).toContainText('21.0°1 of 2 sensors working');
+});
+
 test('explains when no sensors are reporting', async ({page}) => {
   await page.route('/temperature.json', route => route.fulfill({json: []}));
   await page.routeWebSocket('/temperatures/live', socket => socket.send('{"measurements":[]}'));
