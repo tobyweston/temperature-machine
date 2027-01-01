@@ -15,6 +15,7 @@ Runs on current Raspberry Pi OS. Contents may change before release.
 * Includes its own Java 11. No separate Java install
 * Packaged for 32-bit and 64-bit Raspberry Pi OS
 * New web page: live readings, with charts for 24 hours, 7 days and 30 days. Separate views for all sensors, a single room, and connected machines
+* Optional [external display](display.html), which runs on a low cost ESP32 board with a touchscreen. Shows each room's temperature and charts. Installed separately
 * Starts faster on a Pi Zero: about 85 seconds, previously about 150. Applies from the second start
 * Uses less memory: Java heap limited to 128 MB, previously 512 MB
 * Shows each machine's operating system, model, uptime, load, temperature, memory and disk, and how often its sensors fail

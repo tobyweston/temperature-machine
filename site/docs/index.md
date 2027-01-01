@@ -39,4 +39,4 @@ Build it yourself with the following.
 * 2.54mm header strip
 * Some jumper wires, or otherwise recycled wires with connectors
 
-**Optional extras:** a case, and a USB to TTL serial connection for setting up without a screen, such as the [Adafruit console cable](https://www.adafruit.com/product/954). See my post on using a [Pi Console Lead](http://baddotrobot.com/blog/2015/12/28/pi-console-lead/). If you're connecting several sensors, look at the [add-on board](add-on_board.html).
+**Optional extras:** a case, and a USB to TTL serial connection for setting up without a screen, such as the [Adafruit console cable](https://www.adafruit.com/product/954). See my post on using a [Pi Console Lead](http://baddotrobot.com/blog/2015/12/28/pi-console-lead/). If you're connecting several sensors, look at the [add-on board](add-on_board.html). To see the temperatures without opening the web page, add an [external display](display.html).

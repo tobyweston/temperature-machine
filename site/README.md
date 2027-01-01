@@ -16,7 +16,8 @@ keep every link relative. Run `npm run build` again after an edit.
   sketches for the four examples. Copy the drawing you pick to `assets/img`
 - `build.mjs`: turns all that into `target/site`, and fails if a link between pages is broken
 
-`npm test` checks the sensor decoder on the landing page.
+`npm test` checks the sensor decoder on the landing page and the interactive external display in the docs. The display
+copies the layout in `esp32-dashboard`, so change them together.
 
 ## Publishing
 

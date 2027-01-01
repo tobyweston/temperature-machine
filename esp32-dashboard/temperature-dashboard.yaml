@@ -3,20 +3,23 @@
 #
 # The touchscreen is set up by tapping three crosses when it first starts. To do that again, hold the screen for 6 seconds.
 #
-# These boards look alike but have one of three display chips, each with its own display model below:
-#   ESP32-2432S028-9342  ILI9342, landscape unless rotated
-#   ESP32-2432S028       ILI9341, portrait, so it also needs "rotation: 90" under lvgl
-#   ESP32-2432S028-7789  ST7789, portrait, so it also needs "rotation: 90" under lvgl
-# With the wrong one, the picture is cut off, garbled or the wrong colours.
+# To install it, see https://tobyweston.github.io/temperature-machine/docs/display/installing.html
 
 substitutions:
   # the machine running temperature-machine as a server. Reserve its address in your router, so that it doesn't change
   server: "10.0.1.244"
   timezone: "Europe/London"
+  # These boards look alike but have one of three display chips: ili9342, ili9341 or st7789. With the wrong one, the
+  # picture is cut off, garbled or the wrong colours
+  chip: ili9342
+
+packages:
+  display: !include displays/${chip}.yaml
 
 esphome:
   name: temperature-dashboard
   friendly_name: Temperature Dashboard
+  min_version: 2026.12.3
 
 esp32:
   board: esp32dev
@@ -70,14 +73,6 @@ light:
     name: Backlight
     output: backlight_pin
     restore_mode: ALWAYS_ON
-
-display:
-  - platform: mipi_spi
-    id: screen
-    spi_id: display_bus
-    model: ESP32-2432S028-9342
-    auto_clear_enabled: false
-    update_interval: never
 
 touchscreen:
   - platform: xpt2046

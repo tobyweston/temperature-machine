@@ -1,0 +1,16 @@
+# Not tried on a real board
+display:
+  - platform: mipi_spi
+    id: screen
+    spi_id: display_bus
+    model: ESP32-2432S028
+    # portrait, so turn it round. The values are what ESPHome uses to rotate this chip by 90 degrees
+    dimensions:
+      width: 320
+      height: 240
+    transform:
+      swap_xy: true
+      mirror_x: false
+      mirror_y: false
+    auto_clear_enabled: false
+    update_interval: never

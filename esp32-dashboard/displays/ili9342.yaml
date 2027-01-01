@@ -1,0 +1,8 @@
+# Landscape already
+display:
+  - platform: mipi_spi
+    id: screen
+    spi_id: display_bus
+    model: ESP32-2432S028-9342
+    auto_clear_enabled: false
+    update_interval: never

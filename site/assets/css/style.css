@@ -1,6 +1,7 @@
 /* The look comes from the add-on board: green solder mask, white lettering, gold pads, and the sensor's three wires. */
 @font-face { font-family: Atkinson; src: url(../fonts/atkinson.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: Martian; src: url(../fonts/martian-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: Montserrat; src: url(../fonts/montserrat.woff2) format("woff2"); font-display: swap; }
 
 :root {
   color-scheme: light;
@@ -125,6 +126,21 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 article figure img { border-radius: 8px; }
 figcaption { padding-top: 8px; color: var(--soft); font-size: 16px; }
+/* The external display, on its yellow board */
+.cyd { padding: 3.5% 11%; border-radius: 14px; background: radial-gradient(circle at 50%, #fff 5px, var(--gold) 5.5px 9px, transparent 9.5px) 0 0 / 7% 14%, radial-gradient(circle, #fff 5px, var(--gold) 5.5px 9px, transparent 9.5px) 100% 0 / 7% 14%, radial-gradient(circle, #fff 5px, var(--gold) 5.5px 9px, transparent 9.5px) 0 100% / 7% 14%, radial-gradient(circle, #fff 5px, var(--gold) 5.5px 9px, transparent 9.5px) 100% 100% / 7% 14%, #f3c52f; background-repeat: no-repeat; }
+.glass { padding: 2%; border-radius: 6px; background: #000; }
+.glass svg, article .glass img { width: 100%; border-radius: 0; }
+.glass svg { font-family: Montserrat, var(--body); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.glass [data-do] { cursor: pointer; }
+/* so there are no gaps between the buttons, as on the display */
+.glass [role=button] > rect:first-child { stroke: transparent; stroke-width: 5px; pointer-events: all; }
+.glass [data-do=chart] { cursor: crosshair; }
+.glass [role=button]:active { opacity: .7; }
+.glass :focus { outline: none; }
+.glass :focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.rooms[hidden] { display: none; }
+.rooms legend { float: left; margin-right: 22px; line-height: 44px; }
+.still { width: 320px; }
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
 .next { display: flex; justify-content: space-between; gap: 24px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-weight: 700; }

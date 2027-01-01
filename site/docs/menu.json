@@ -7,6 +7,10 @@
   ]],
   ["DS18B20 sensor", "ds18b20_sensor"],
   ["Add-on board", "add-on_board"],
+  ["External display", "display", [
+    ["Screenshots", "display/screenshots"],
+    ["Install", "display/installing"]
+  ]],
   ["Round robin database", "rrd"],
   ["Ansible", "ansible", [
     ["Getting started", "ansible/getting_started"],
