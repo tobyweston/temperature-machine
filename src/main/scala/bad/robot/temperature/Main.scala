@@ -14,9 +14,9 @@ object Main extends IOApp {
     args match {
       case option :: Nil if List("-v", "--version").contains(option) => printVersion
       case option :: Nil if List("-h", "--help").contains(option)    => printUsage
-      case option :: Nil if List("-i", "--init").contains(option)    => exitAfter(ConfigFile.initWithUserInput)
+      case option :: Nil if List("-i", "--init").contains(option)    => exitAfterInit(ConfigFile.initWithUserInput)
       case Nil                                                       => startupBasedOnConfigFile
-      case options                                                   => IO(print(s"Invalid option: ${options.mkString(" ")}")) *> printUsage
+      case options                                                   => IO(print(s"Invalid option: ${options.mkString(" ")}")) *> printUsage.as(ExitCode.Error)
     }
   }
 
@@ -35,7 +35,7 @@ object Main extends IOApp {
 
 object CommandLineHelp {
 
-  val printErrorAndExit: ConfigurationError => IO[ExitCode] = cause => exitAfter(error(cause.message))
+  val printErrorAndExit: ConfigurationError => IO[ExitCode] = cause => failAfter(error(cause.message))
 
   def printVersion = exitAfter(IO(println(s"${BuildInfo.name} ${BuildInfo.version} (${BuildInfo.latestSha})")))
 
@@ -52,9 +52,14 @@ object CommandLineHelp {
       |
     """.stripMargin)))
 
-  def printConfigError(mode: String) = exitAfter(error(
+  def printConfigError(mode: String) = failAfter(error(
     s"""Error in configuration file, 'mode' was set to "$mode" but only "client" or "server" are allowed"""
   ))
 
-  def exitAfter[A](io: IO[A]): IO[ExitCode] = io.as(ExitCode(1))
+  /** Fails if there's already a config file, as it's left as it was */
+  def exitAfterInit(created: IO[Boolean]): IO[ExitCode] = created.map(if (_) ExitCode.Success else ExitCode.Error)
+
+  def exitAfter[A](io: IO[A]): IO[ExitCode] = io.as(ExitCode.Success)
+
+  def failAfter[A](io: IO[A]): IO[ExitCode] = io.as(ExitCode.Error)
 }

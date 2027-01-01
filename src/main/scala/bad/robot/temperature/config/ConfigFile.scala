@@ -29,11 +29,11 @@ object ConfigFile {
     
     def init(config: ConfigFile): IO[Boolean] = {
       for {
-        exists <- IO(ConfigFile.exists)
-        _      <- info(s"Creating config file at ${file.getAbsoluteFile}...").unlessA(exists)
-        _      <- store(config).unlessA(exists)
-        _      <- info(s"Config ${file.getAbsoluteFile} already exists, please edit it manually").whenA(exists)
-      } yield !exists
+        exists  <- IO(ConfigFile.exists)
+        _       <- info(s"Creating config file at ${file.getAbsoluteFile}...").unlessA(exists)
+        created <- if (exists) IO.pure(false) else store(config).map(_.getOrElse(false))
+        _       <- info(s"Config ${file.getAbsoluteFile} already exists, please edit it manually").whenA(exists)
+      } yield created
     }
     
     for {
