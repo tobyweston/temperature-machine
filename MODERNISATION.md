@@ -218,6 +218,6 @@ test of the packaged jar, as the unit tests run against unshrunk classes.
 * Fix https://github.com/tobyweston/temperature-machine/issues/113
 * Fix https://github.com/tobyweston/temperature-machine/pull/78
 * Add Wi-Fi signal and low voltage warnings to the machine page. Check on a real Pi where they can be read from
-* Add a testing page to the docs site: which machines (Pi models) and OS versions have been tested, and which upgrade and downgrade paths
+* Keep the [tested systems](site/docs/tested_systems.md) page up to date: which Pi models and OS versions have been tested, and which upgrade and downgrade paths
 * Make logs smaller (don't repeat log messages or do something else fancy)
 * Consider a peer to peer model rather than server/client. E.g. have nodes broadcast their readings to each other and have a single node aggregate them. This would remove the need for a central server and allow for more resilient operation in a distributed environment.

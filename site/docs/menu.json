@@ -18,6 +18,7 @@
     ["Debian packaging notes", "create_debian_package"]
   ]],
   ["Release notes", "release_notes"],
+  ["Tested systems", "tested_systems"],
   ["Getting help", "getting_help"],
   ["Resources", "resources"]
 ]

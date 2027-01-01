@@ -32,7 +32,7 @@ Upgrading:
 * If you still see the old web page, refresh it once. Older versions told browsers to keep it for a year
 * Larger download: about 60 MB including Java, previously 16 MB plus Java
 
-Tested on a Pi Zero: upgrading from 2.2 on Buster, and a new install on Trixie. Not yet tested on a 64-bit Pi.
+Tested on a Pi Zero: upgrading from 2.1 on Stretch and 2.2 on Buster, and a new install on Trixie. Also tested as a new install on a 64-bit Pi 3 with Trixie, using a simulated sensor. See [Tested systems](tested_systems.html).
 
 ## 2.2.1
 
