@@ -17,6 +17,7 @@
     ["Releasing", "hacking/release"],
     ["Debian packaging notes", "create_debian_package"]
   ]],
+  ["Release notes", "release_notes"],
   ["Getting help", "getting_help"],
   ["Resources", "resources"]
 ]
