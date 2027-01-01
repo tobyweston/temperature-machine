@@ -217,6 +217,7 @@ test of the packaged jar, as the unit tests run against unshrunk classes.
 * Figure out if we can upgrade the Pi Zero to a newer Raspberry Pi OS (document the Ansible approach and/or blog about it like https://baddotrobot.com/blog/2019-08-29-upgrade-raspian-stretch-to-buster/)
 * Fix https://github.com/tobyweston/temperature-machine/issues/113
 * Fix https://github.com/tobyweston/temperature-machine/pull/78
-* Add OS and machine telemetry to the UI when looking at the connected machines. It should show live status of the Pi, including CPU load, memory usage, disk space and network connectivity. This will help diagnose issues when a Pi is running headless and not responding to the web UI.
+* Add Wi-Fi signal and low voltage warnings to the machine page. Check on a real Pi where they can be read from
+* Add a testing page to the docs site: which machines (Pi models) and OS versions have been tested, and which upgrade and downgrade paths
 * Make logs smaller (don't repeat log messages or do something else fancy)
 * Consider a peer to peer model rather than server/client. E.g. have nodes broadcast their readings to each other and have a single node aggregate them. This would remove the need for a central server and allow for more resilient operation in a distributed environment.

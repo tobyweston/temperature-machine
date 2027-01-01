@@ -17,6 +17,8 @@ Runs on current Raspberry Pi OS. Contents may change before release.
 * New web page: live readings, with charts for 24 hours, 7 days and 30 days. Separate views for all sensors, a single room, and connected machines
 * Starts faster on a Pi Zero: about 85 seconds, previously about 150. Applies from the second start
 * Uses less memory: Java heap limited to 128 MB, previously 512 MB
+* Shows each machine's operating system, model, uptime, load, temperature, memory and disk, and how often its sensors fail
+* One faulty sensor no longer stops a machine's other sensors from being recorded
 * Keeps recording if the network is late to start ([#113](https://github.com/tobyweston/temperature-machine/issues/113))
 * Live readings no longer disconnect every 60 seconds
 * Remote monitoring (JMX) is off by default. It was open to the network without a password
