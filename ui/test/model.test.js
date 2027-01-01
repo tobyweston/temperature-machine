@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {assignColours, changeOverHour, joinRooms, lastSeen, parseHistory, serverTimezone, sparkPath, stats} from '../src/model.js';
-import {degrees, signed} from '../src/format.js';
+import {assignColours, changeOverHour, failureRate, joinRooms, lastSeen, machineProblems, parseHistory, sensorProblem, serverTimezone, shortModel, shortSystem, sparkPath, stats} from '../src/model.js';
+import {degrees, duration, percentage, signed} from '../src/format.js';
 
 const series = (label, ...points) => ({label, data: points.map(([x, y]) => ({x: x * 1000, y}))});
 const live = (name, ...celsius) => ({host: {name}, seconds: 1, sensors: celsius.map((value, i) => ({name: `28-${i}`, temperature: {celsius: value}}))});
@@ -67,4 +67,40 @@ test('formats numbers', () => {
   assert.equal(degrees(-3.25), '−3.3');
   assert.equal(signed(0.52), '+0.5');
   assert.equal(signed(null), '–');
+});
+
+const sensor = (lastGood, ...hours) => ({name: '28-a', lastGood, hours: hours.map(([total, failed]) => ({total, failed}))});
+
+test('works out how often a sensor fails', () => {
+  assert.equal(failureRate(sensor(0, [100, 0], [300, 4])), 0.01);
+  assert.equal(failureRate(sensor(null, [0, 0])), null);
+});
+
+test('ignores the odd failed read, but not a run of them or a sensor that has stopped', () => {
+  assert.equal(sensorProblem(sensor(0, [3600, 4])), null);
+  assert.equal(sensorProblem(sensor(0, [10, 1])), null);
+  assert.equal(sensorProblem(sensor(0, [3600, 144])), 'fails 4.0% of reads');
+  assert.equal(sensorProblem(sensor(7300, [3600, 3600])), 'hasn’t been read for 2 hours');
+  assert.equal(sensorProblem(sensor(null, [20, 20])), 'has never been read');
+  assert.equal(sensorProblem(sensor(null, [0, 0])), null);
+});
+
+test('says what needs attention on a machine', () => {
+  const GB = 2 ** 30;
+  const machine = {cpuTemperature: 81.2, disk: {used: 28 * GB, total: 29 * GB}};
+  assert.deepEqual(machineProblems({active: true, report: {machine, sensors: [sensor(0, [3600, 0])]}}),
+    ['is running hot, at 81°C', 'has 1.0 GB of disk left']);
+  assert.deepEqual(machineProblems({active: false, error: new Error()}), ['has stopped sending readings and isn’t answering']);
+  assert.deepEqual(machineProblems({active: true, report: {version: '2.2.1'}}), []);
+  assert.deepEqual(machineProblems({active: true, report: {machine: {cpuTemperature: null, disk: null}, sensors: []}}), []);
+});
+
+test('shortens names of systems and models', () => {
+  assert.equal(shortSystem('Raspbian GNU/Linux 13 (trixie)'), 'Raspbian 13 (trixie)');
+  assert.equal(shortModel('Raspberry Pi Zero 2 W Rev 1.0'), 'Pi Zero 2 W');
+});
+
+test('formats durations and percentages', () => {
+  assert.deepEqual([5, 60, 7300, 86400, 41 * 86400 + 5].map(duration), ['less than a minute', '1 minute', '2 hours', '1 day', '41 days']);
+  assert.deepEqual([null, 0, 0.0001, 0.04].map(percentage), ['–', '0%', '<0.1%', '4.0%']);
 });

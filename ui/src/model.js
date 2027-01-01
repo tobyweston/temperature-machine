@@ -1,5 +1,7 @@
 // Pure functions that turn what the server sends into what the views draw. No DOM, no fetch.
 
+import {duration, gigabytes, percentage} from './format.js';
+
 const SENSOR_LABEL = /^(.*)-sensor-(\d+)$/;
 
 export const SERIES_COLOURS = 8;
@@ -166,3 +168,44 @@ export function serverTimezone(connections, forwardedHost) {
 export function serverAddresses(forwardedHost) {
   return (forwardedHost || '').split(',').map(ip => ip.trim()).filter(Boolean);
 }
+
+/** The fraction of a sensor's reads that failed in the last 24 hours, or null if there weren't any. */
+export function failureRate({hours}) {
+  const total = hours.reduce((sum, hour) => sum + hour.total, 0);
+  return total ? hours.reduce((sum, hour) => sum + hour.failed, 0) / total : null;
+}
+
+/** What's wrong with a sensor, or null. The odd failed read is normal, so it takes a few. */
+export function sensorProblem(sensor) {
+  const failures = sensor.hours.reduce((sum, {failed}) => sum + failed, 0);
+  if (sensor.lastGood === null) return failures > 5 ? 'has never been read' : null;
+  if (sensor.lastGood > 60) return `hasn’t been read for ${duration(sensor.lastGood)}`;
+  const rate = failureRate(sensor);
+  return failures > 5 && rate >= 0.01 ? `fails ${percentage(rate)} of reads` : null;
+}
+
+export const HOT = 80;        // a Pi slows itself down from here
+const FULL = 0.9;
+
+export const isHot = ({cpuTemperature}) => cpuTemperature !== null && cpuTemperature >= HOT;
+export const isFull = ({disk}) => disk !== null && disk.used / disk.total >= FULL;
+
+/** What needs attention on a machine, each worded to follow its name. */
+export function machineProblems({active, report, error}) {
+  const problems = [];
+  if (!active) problems.push(error ? 'has stopped sending readings and isn’t answering' : 'hasn’t sent a reading in the last 5 minutes');
+  const {machine, sensors = []} = report || {};
+  if (machine && isHot(machine)) problems.push(`is running hot, at ${Math.round(machine.cpuTemperature)}°C`);
+  if (machine && isFull(machine)) problems.push(`has ${gigabytes(machine.disk.total - machine.disk.used)} GB of disk left`);
+  for (const sensor of sensors) {
+    const problem = sensorProblem(sensor);
+    if (problem) problems.push(`sensor ${sensor.name} ${problem}`);
+  }
+  return problems;
+}
+
+/** "Raspbian GNU/Linux 13 (trixie)" => "Raspbian 13 (trixie)" */
+export const shortSystem = os => os.replace('GNU/Linux ', '');
+
+/** "Raspberry Pi Zero W Rev 1.1" => "Pi Zero W" */
+export const shortModel = model => model.replace(/^Raspberry /, '').replace(/ Rev .*$/, '');

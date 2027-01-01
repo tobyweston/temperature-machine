@@ -1,50 +1,31 @@
-import {useEffect, useRef, useState} from 'preact/hooks';
-import {getConnections, getJson} from '../server.js';
-import {byName, serverAddresses} from '../model.js';
-import {time} from '../format.js';
+import {getConnections, useFetched, useReports} from '../server.js';
+import {byName, machineProblems, sensorProblem, serverAddresses, shortModel, shortSystem} from '../model.js';
+import {duration} from '../format.js';
+import {Machine} from './Machine.jsx';
 
 const GITHUB = 'https://github.com/tobyweston/temperature-machine';
-const LOG_LINES = 200;
 
-/**
- * Fetches once, then again each time `retry` changes to something (the server's back, say) if there's nothing to show
- * or it isn't `complete`.
- */
-function useFetched(fetcher, dependencies, retry, complete = () => true) {
-  const [result, setResult] = useState({loading: true});
-  const latest = useRef(0);
-  const mounted = useRef(false);
-  const load = () => {
-    const mine = ++latest.current;
-    const settle = next => mine === latest.current && setResult(next);
-    setResult(previous => ({...previous, loading: true}));
-    fetcher().then(data => settle({data}), error => settle({error}));
-  };
-  useEffect(() => {
-    load();
-    return () => { latest.current++; };
-  }, dependencies);
-  useEffect(() => {
-    if (mounted.current && retry && !(result.data && complete(result.data))) load();
-    mounted.current = true;
-  }, [retry]);
-  return [result, load];
-}
-
-export function System({timezone, log, live}) {
+export function System({timezone, name, live}) {
   const online = live.status === 'live';
   const waiting = live.status === 'lost';
   // just after the server starts, it only knows the machines that have sent it a reading
   const reporting = live.measurements.map(({host}) => host.name);
   const [{data, error, loading}, reload] = useFetched(getConnections, [], online && `live ${[...reporting].sort()}`,
     ({all}) => reporting.every(name => all.some(({host}) => host.name === name)));
-  const machines = data ? data.all.map(({host, ip}) => ({
+  const known = data ? data.all.map(({host, ip}) => ({
     name: host.name, host, ip: ip.value,
     active: data.active.some(other => other.host.name === host.name && other.ip.value === ip.value),
     // the server itself is reached by whatever address got us here; the rest directly
     url: serverAddresses(data.forwardedHost).includes(ip.value) ? '' : `http://${ip.value}:11900`
   })).sort(byName) : [];
-  const chosen = machines.find(machine => machine.name === log);
+  const reports = useReports([...new Set(known.map(({url}) => url))], live.status);
+  const machines = known.map(machine => ({
+    ...machine, ...reports[machine.url],
+    readings: (live.measurements.find(({host}) => host.name === machine.name) || {sensors: []}).sensors
+  }));
+  const chosen = machines.find(machine => machine.name === name);
+
+  if (chosen) return <div class="system"><Machine key={name} machine={chosen} zone={timezone.zone} live={live}/></div>;
 
   return <div class="system">
     <section>
@@ -53,19 +34,9 @@ export function System({timezone, log, live}) {
       {error && !waiting && <p class="note">Couldn’t load the list of machines. {error.message}. <button type="button" onClick={reload}>Try again</button></p>}
       {loading && !data && !waiting && <p class="note">Loading…</p>}
       {data && !machines.length && <p class="note">No machines have sent a reading since the server started.</p>}
-      {machines.length > 0 && <div class="scroll"><table>
-        <thead><tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Last 5 minutes</th><th scope="col">Version</th><th scope="col">Timezone</th><th scope="col">Log</th></tr></thead>
-        <tbody>{machines.map(machine => <tr key={machine.name + machine.ip}>
-          <th scope="row">{machine.name}</th>
-          <td>{machine.ip}</td>
-          <td>{machine.active ? 'Active' : 'Silent'}</td>
-          <td><Version url={machine.url} online={online}/></td>
-          <td>{machine.host.timezone || '–'}</td>
-          <td><a href={chosen === machine ? '#/system' : `#/system/${encodeURIComponent(machine.name)}`}>{chosen === machine ? 'Hide log' : 'View log'}</a></td>
-        </tr>)}</tbody>
-      </table></div>}
+      {data && name && <p class="note">There’s no machine called {name}.</p>}
+      {machines.length > 0 && <Machines machines={machines}/>}
     </section>
-    {chosen && <Log key={chosen.name} machine={chosen} zone={timezone.zone} online={online}/>}
     <section>
       <h2>Timezone</h2>
       <select aria-label="Timezone for charts and logs" value={timezone.chosen || ''} onChange={event => timezone.choose(event.currentTarget.value || null)}>
@@ -83,31 +54,29 @@ export function System({timezone, log, live}) {
   </div>;
 }
 
-function Version({url, online}) {
-  const [{data, error}] = useFetched(() => getJson(`${url}/version`), [url], online);
-  if (error) return 'Unknown';
-  return data ? <span title={data.latestSha}>{data.version}</span> : '…';
-}
-
-function Log({machine, zone, online}) {
-  const [{data, error, loading}, reload] = useFetched(() => getJson(`${machine.url}/log`), [machine.url], online);
-  const [problems, setProblems] = useState(false);
-  const [limit, setLimit] = useState(LOG_LINES);
-  const lines = (data || []).filter(({level}) => !problems || /^(WARN|ERROR|FATAL)/i.test(level)).reverse();
-
-  return <section class="log">
-    <h2>Log for {machine.name}</h2>
-    <div class="controls">
-      <label><input type="checkbox" checked={problems} onChange={event => setProblems(event.currentTarget.checked)}/> Warnings and errors only</label>
-      <button type="button" onClick={reload} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
-    </div>
-    {error && <p class="note">Couldn’t load the log from {machine.ip}. {error.message}.</p>}
-    {data && !lines.length && <p class="note">{problems ? 'No warnings or errors.' : 'The log is empty.'}</p>}
-    <ol>{lines.slice(0, limit).map((line, i) => <li key={i} class={line.level.toLowerCase()}>
-      <time dateTime={line.time}>{time(Date.parse(line.time) / 1000, zone, {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit'})}</time>
-      <span class="level">{line.level}</span>
-      <span class="message" title={line.thread}>{line.message}</span>
-    </li>)}</ol>
-    {lines.length > limit && <button type="button" onClick={() => setLimit(limit + LOG_LINES * 5)}>Show older lines ({lines.length - limit} more)</button>}
-  </section>;
+function Machines({machines}) {
+  const problems = machines.flatMap(machine => machineProblems(machine).map(problem => ({machine, problem})));
+  const answered = machines.every(({report, error}) => report || error);
+  return <>
+    {problems.length > 0 && <ul class="problems">{problems.map(({machine, problem}) =>
+      <li key={machine.name + problem}><b>{machine.name}</b> {problem}</li>)}</ul>}
+    {!problems.length && answered && <p class="quiet">No problems found.</p>}
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Last 5 minutes</th><th scope="col">Version</th><th scope="col">System</th><th scope="col">Model</th><th scope="col">Up</th><th scope="col">Sensors</th></tr></thead>
+      <tbody>{machines.map(({name, ip, active, report, error}) => {
+        const {machine, sensors} = report || {};
+        const failing = (sensors || []).filter(sensorProblem).length;
+        const or = value => value || (report || error ? '–' : '…');
+        return <tr key={name + ip}>
+          <th scope="row"><a class="machine" href={`#/system/${encodeURIComponent(name)}`}>{name}</a></th>
+          <td class={active ? '' : 'bad'}>{active ? 'Active' : 'Silent'}</td>
+          <td>{report ? <span title={report.latestSha}>{report.version}</span> : error ? 'Unknown' : '…'}</td>
+          <td>{or(machine && shortSystem(machine.os))}</td>
+          <td>{or(machine && machine.model && shortModel(machine.model))}</td>
+          <td>{or(machine && machine.uptime !== null && duration(machine.uptime))}</td>
+          <td class={failing ? 'bad' : ''}>{or(sensors && (failing ? `${failing} of ${sensors.length} failing` : `${sensors.length} working`))}</td>
+        </tr>;
+      })}</tbody>
+    </table></div>
+  </>;
 }

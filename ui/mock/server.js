@@ -68,7 +68,24 @@ const log = () => Array.from({length: 450}, (_, i) => ({
   message: i % 97 === 5 ? 'Error writing study: Bad sample time' : i % 41 === 3 ? 'Sensor spike ignored on bedroom1' : 'Generating RRD chart for last 7 days'
 }));
 
+// every machine here has the same address, so they all give this answer
+const started = Date.now() - 12 * DAY * 1000;
+const machine = () => ({
+  version: '3.0-mock', latestSha: 'abc1234', mode: 'server',
+  machine: {
+    os: 'Raspbian GNU/Linux 13 (trixie)', kernel: '6.12.47+rpt-rpi-v6', architecture: 'arm', model: 'Raspberry Pi Zero W Rev 1.1',
+    cores: 1, uptime: 41 * DAY, load: [0.62, 0.55, 0.51], cpuTemperature: 44.388,
+    memory: {used: 231 * 2 ** 20, total: 427 * 2 ** 20}, disk: {used: 3.1 * 2 ** 30, total: 14.6 * 2 ** 30},
+    java: {version: '11.0.33.1', uptime: Math.floor((Date.now() - started) / 1000), memory: {used: 71 * 2 ** 20, total: 128 * 2 ** 20}}
+  },
+  sensors: rooms[0].sensors.map((name, i) => ({
+    name, lastGood: 0, lastFault: i ? 'Checksum error' : null,
+    hours: Array.from({length: 24}, (_, hour) => ({total: 3600, failed: i && hour === 9 ? 4 : 0}))
+  }))
+});
+
 const api = {
+  '/machine': machine,
   '/temperature.json': () => history(DAY, 30),
   '/temperatures': live,
   '/connections': () => connections(false),

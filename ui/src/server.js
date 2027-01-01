@@ -136,8 +136,8 @@ export function useHistory(range) {
   return results[range.id] || {status: 'loading'};
 }
 
-export async function getJson(url) {
-  const response = await fetch(url);
+export async function getJson(url, options) {
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`The server answered ${response.status}`);
   return response.json();
 }
@@ -146,6 +146,65 @@ export async function getConnections() {
   const [all, active] = await Promise.all([fetch('/connections'), fetch('/connections/active/within/5/mins')]);
   if (!all.ok || !active.ok) throw new Error(`The server answered ${all.ok ? active.status : all.status}`);
   return {all: await all.json(), active: await active.json(), forwardedHost: all.headers.get('x-forwarded-host')};
+}
+
+/**
+ * Fetches once, then again each time `retry` changes to something (the server's back, say) if there's nothing to show
+ * or it isn't `complete`.
+ */
+export function useFetched(fetcher, dependencies, retry, complete = () => true) {
+  const [result, setResult] = useState({loading: true});
+  const latest = useRef(0);
+  const mounted = useRef(false);
+  const load = () => {
+    const mine = ++latest.current;
+    const settle = next => mine === latest.current && setResult(next);
+    setResult(previous => ({...previous, loading: true}));
+    fetcher().then(data => settle({data}), error => settle({error}));
+  };
+  useEffect(() => {
+    load();
+    return () => { latest.current++; };
+  }, dependencies);
+  useEffect(() => {
+    if (mounted.current && retry && !(result.data && complete(result.data))) load();
+    mounted.current = true;
+  }, [retry]);
+  return [result, load];
+}
+
+/** What a machine says about itself. Before 2.3 that's only its version, and there's no `machine` or `sensors`. */
+async function getReport(url) {
+  const patience = new AbortController(); // a machine that's been unplugged never answers
+  const timer = setTimeout(() => patience.abort(), 15_000);
+  const ask = path => getJson(url + path, {signal: patience.signal});
+  try {
+    return await ask('/machine').catch(() => ask('/version'));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** {url: {report} or {error}}, asked again every 30 seconds. Nothing for a machine until it has answered. */
+export function useReports(urls, status) {
+  const [reports, setReports] = useState({});
+  useEffect(() => {
+    if (status === 'connecting') return;
+    let current = true;
+    const load = () => visible() && urls.forEach(url => {
+      const settle = result => current && setReports(all => ({...all, [url]: result}));
+      getReport(url).then(report => settle({report}), error => settle({error}));
+    });
+    load();
+    const timer = setInterval(load, 30_000);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      current = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [JSON.stringify(urls), status]);
+  return reports;
 }
 
 const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;

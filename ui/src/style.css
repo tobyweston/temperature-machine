@@ -116,6 +116,25 @@ th a:hover { text-decoration: underline; }
 .system .controls { margin: 0 0 12px; }
 select { max-width: 100%; min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: inherit; font: inherit; }
 .links li { padding: 4px 0; }
+.system .machine { text-decoration: underline; }
+.bad, .problems { color: var(--alert); }
+.problems { margin-bottom: 20px; }
+.problems li { padding: 3px 0; }
+.problems b { font-weight: 600; }
+.quiet, .legend { color: var(--ink-2); font-size: 13px; }
+.quiet { margin-bottom: 20px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 48px; }
+.facts dl { display: grid; grid-template-columns: 8.5em 1fr; gap: 7px 12px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { overflow-wrap: anywhere; }
+.health .number { text-align: right; font-variant-numeric: tabular-nums; }
+.hours { display: block; }
+.hours rect { fill: var(--line); }
+.hours .good { fill: var(--good); opacity: .55; }
+.hours .fair { fill: var(--s4); }
+.hours .poor { fill: var(--alert); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; }
+.legend .hours { display: inline-block; margin-right: 6px; }
 .log ol { margin-bottom: 12px; font: 12px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
 .log li { display: grid; grid-template-columns: 9.5em 4em 1fr; gap: 12px; padding: 2px 0; }
 .log time { color: var(--ink-2); white-space: nowrap; }

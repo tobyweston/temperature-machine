@@ -67,7 +67,7 @@ export function App() {
     <main>
       {page === 'dense' ? <Dense {...view}/>
         : page === 'room' ? <Room {...view} name={rest[0]} sensor={rest[1] ? Number(rest[1]) : null}/>
-        : page === 'system' ? <System timezone={timezone} log={rest[0]} live={live}/>
+        : page === 'system' ? <System timezone={timezone} name={rest[0]} live={live}/>
         : <Overview {...view}/>}
     </main>
   </div>;

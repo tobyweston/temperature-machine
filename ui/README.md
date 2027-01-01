@@ -8,7 +8,8 @@ compressed, no web fonts or other outside requests, and charts are drawn in the 
 - **Overview**: each room's temperature now, over one chart of 24 hours, 7 days or 30 days
 - **Dense**: everything in one table, with a row for every sensor
 - **Room**: click any room, then any of its sensors
-- **System**: connected machines, their versions and logs, the timezone, and CSV export
+- **System**: connected machines and anything wrong with them, the timezone, and CSV export
+- **Machine**: click any machine for its hardware, system, memory and disk, how often its sensors fail, and its log
 
 Drag across a chart to zoom in and double-click to zoom out.
 

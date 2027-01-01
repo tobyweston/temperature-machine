@@ -23,7 +23,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '^/temperatures/live': {target: server.replace(/^http/, 'ws'), ws: true},
-      '^/(temperature|connections|log|version)': {target: server}
+      '^/(temperature|connections|log|version|machine)': {target: server}
     }
   }
 });
