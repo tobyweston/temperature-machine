@@ -19,7 +19,7 @@ set -euo pipefail
 
 ZULU=zulu11.92.201-ca-jdk11.0.33.1
 JAVA_VERSION=11.0.33.1
-PACKAGE_REVISION=1
+PACKAGE_REVISION=2
 
 SHA_aarch32hf=6fd8b18f22825f32d7d8545b9a553cf192010ae89fac7f3398635be48c3299ee
 SHA_aarch64=b348c48a53d9f96f0968a20d8c4d65a29a23c36c16461622aa3e18f6db8df772
@@ -78,6 +78,10 @@ build() {
   "/jdk/$build_arch/bin/jlink" --module-path "/jdk/$zulu_arch/jmods" --add-modules "$MODULES" \
     --strip-debug --no-header-files --no-man-pages --output "$jre"
 
+  # Java won't draw charts without some font settings, and usually gets them from the system's fontconfig package. Old
+  # versions of Raspberry Pi OS can't download that any more, so supply our own. The chart library brings its own fonts
+  printf 'version=1\nsequence.allfonts=default\n' > "$jre/lib/fontconfig.properties"
+
   # jlink leaves the licences in legal/. Java's licence (GPL 2 with the Classpath Exception) needs them kept
   local doc=$package/usr/share/doc/temperature-machine-jre
   mkdir -p "$doc"
@@ -101,7 +105,7 @@ Section: java
 Priority: optional
 Maintainer: Toby Weston
 Installed-Size: $(du -sk "$package" | cut -f1)
-Depends: libc6, zlib1g, libfreetype6, libfontconfig1, fonts-dejavu-core
+Depends: libc6, zlib1g
 Description: Java 11 runtime for temperature-machine
  A cut-down Java runtime that runs on every Raspberry Pi, including the
  original Raspberry Pi Zero. It's only for temperature-machine and doesn't
