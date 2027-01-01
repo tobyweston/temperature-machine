@@ -18,6 +18,7 @@ Runs on current Raspberry Pi OS. Contents may change before release.
 * Starts faster on a Pi Zero: about 85 seconds, previously about 150. Applies from the second start
 * Uses less memory: Java heap limited to 128 MB, previously 512 MB
 * Shows each machine's operating system, model, uptime, load, temperature, memory and disk, and how often its sensors fail
+* Remembers each sensor's place, in `~/.temperature/sensors.txt`, so a machine's sensors can't swap histories. Before moving to a 64-bit system, run 2.3 on the old one first and copy this file too
 * One faulty sensor no longer stops a machine's other sensors from being recorded
 * Keeps recording if the network is late to start ([#113](https://github.com/tobyweston/temperature-machine/issues/113))
 * Live readings no longer disconnect every 60 seconds

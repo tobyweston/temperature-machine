@@ -3,7 +3,7 @@ package bad.robot.temperature.client
 import java.net.InetAddress
 
 import bad.robot.logging.{error, _}
-import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth}
+import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth, SensorPlaces}
 import bad.robot.temperature.ds18b20.SensorFile._
 import bad.robot.temperature.rrd.Host
 import bad.robot.temperature.rrd.RrdFile._
@@ -29,7 +29,7 @@ object Client {
   }
 
   def run(args: List[String]): IO[ExitCode] = {
-    findSensors match {
+    findSensors.map(SensorPlaces().arrange) match {
       case Right(sensors) => client(sensors)
       case Left(cause)    => error(cause.message).as(ExitCode(1))
     }

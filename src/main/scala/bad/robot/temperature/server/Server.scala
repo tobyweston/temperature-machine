@@ -6,7 +6,7 @@ import bad.robot.logging._
 import bad.robot.temperature.Error
 import bad.robot.temperature.CommandLineError
 import bad.robot.temperature.client.{HttpClient, HttpUpload}
-import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth}
+import bad.robot.temperature.ds18b20.{SensorFile, SensorHealth, SensorPlaces}
 import bad.robot.temperature.ds18b20.SensorFile._
 import bad.robot.temperature.rrd.{Host, Rrd}
 import bad.robot.temperature.task.IOs._
@@ -53,7 +53,7 @@ object Server {
   def run(args: List[String]): IO[ExitCode] = {
     val application = for {
       hosts        <- extractHosts(args)
-      sensors      <- findSensors
+      sensors      <- findSensors.map(SensorPlaces().arrange)
       temperatures  = AllTemperatures()
       connections   = Connections()
     } yield server(temperatures, connections, sensors)(hosts)
