@@ -30,10 +30,16 @@ test('a server and a client, from their sensors to the page', async ({page, requ
   });
 
   await test.step('recorded temperatures, against the right sensors', async () => {
+    // sensors are numbered in the order the server lists them, which the operating system decides
+    const {measurements} = await (await request.get('/temperatures')).json();
+    const expected = Object.fromEntries(measurements.flatMap(({host, sensors}) =>
+      sensors.map(({temperature}, i) => [`${host.name}-sensor-${i + 1}`, [temperature.celsius]])));
+    expect(Object.values(expected).flat().sort()).toEqual([18.5, 20.5, 22.5]);
+
     const recorded = async () => Object.fromEntries((await (await request.get('/temperature.json')).json())
       .map(({label, data}) => [label, [...new Set(data.map(({y}) => Number(y)).filter(y => !isNaN(y)))]]));
     await expect.poll(recorded, {timeout: 3 * 60_000, intervals: [2_000]})
-      .toEqual({'study-sensor-1': [20.5], 'study-sensor-2': [22.5], 'bedroom-sensor-1': [18.5]});
+      .toEqual(expected);
 
     await page.goto('/#/dense');
     await page.reload(); // or it would be 5 minutes before the page asked again
