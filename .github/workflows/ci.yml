@@ -24,8 +24,18 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: sbt test assembly
-        env:
-          CYPRESS_INSTALL_BINARY: '0'
+      # a real server and client, from the jar that just built
+      - run: npm ci
+        working-directory: ui
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: ui
+      - run: npm run test:system
+        working-directory: ui
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failed-system-test
+          path: ui/test-results
 
   ui:
     runs-on: ubuntu-latest
