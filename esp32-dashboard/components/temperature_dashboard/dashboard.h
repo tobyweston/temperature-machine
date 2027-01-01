@@ -2,6 +2,7 @@
 
 #include "esphome/components/http_request/http_request.h"
 #include "esphome/components/lvgl/lvgl_proxy.h"
+#include "esphome/components/socket/socket.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "esphome/components/touchscreen/touchscreen.h"
 #include "esphome/core/component.h"
@@ -10,6 +11,7 @@
 
 #include "history.h"
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -51,6 +53,14 @@ struct Calibration {
   bool swap, mirror_x, mirror_y;
 };
 
+/** An address that was chosen on the display, in place of the one it was installed with. Kept in flash. */
+struct SavedServer {
+  char address[16];
+};
+
+/** What's showing in place of the temperatures, if anything. */
+enum class Screen : uint8_t { NONE, SETTINGS, FINDING, FOUND, NOT_FOUND, TYPING, CHECKING, CONNECTED, NOT_THERE };
+
 class Dashboard : public Component {
  public:
   void set_http(http_request::HttpRequestComponent *http) { this->http_ = http; }
@@ -67,10 +77,11 @@ class Dashboard : public Component {
 
  protected:
   // fetching, one thing at a time
-  enum Fetch : int8_t { NOTHING = -1, HISTORY = 0, LIVE = RANGES };
+  enum Fetch : int8_t { NOTHING = -1, HISTORY = 0, LIVE = RANGES, TRIAL };
   void fetch_();
   void begin_(int8_t what);
   void finish_(bool ok);
+  void abandon_();
   bool due_(Range range) const;
   bool live_(const std::string &body);
   void lost_();
@@ -83,6 +94,17 @@ class Dashboard : public Component {
   bool stale_(const Room &room) const;
   std::string time_(int64_t seconds, const char *format) const;
 
+  // settings
+  void show_(Screen screen);
+  void find_();
+  void check_(const std::string &address);
+  void use_(const std::string &address, bool answered);
+  std::string server_() const;
+  void type_(char key);
+  void show_typed_();
+  void draw_settings_(lv_obj_t *parent);
+  void draw_typing_(lv_obj_t *parent);
+
   // drawing
   void draw_();
   void draw_rooms_(lv_obj_t *parent);
@@ -93,6 +115,7 @@ class Dashboard : public Component {
 
   // touch
   void touch_();
+  void start_calibrating_();
   void calibrate_();
   void apply_(const Calibration &calibration);
 
@@ -114,6 +137,7 @@ class Dashboard : public Component {
   History history_[RANGES];
   uint8_t failures_{0};
   bool heard_{false};
+  bool online_{false};  // whether the Wi-Fi was working last time we looked
   int64_t last_heard_{0};
 
   bool dirty_{true};
@@ -122,6 +146,17 @@ class Dashboard : public Component {
   int picked_{-1};    // the point on the chart being read, if any
   size_t page_{0};
   bool was_stale_{false};
+
+  Screen screen_{Screen::NONE};
+  uint32_t screen_since_{0};
+  std::string trying_, typed_;  // server addresses
+  std::unique_ptr<socket::Socket> finder_;
+  uint32_t asked_at_{0};
+  ESPPreferenceObject saved_server_;
+  // parts of the screen that change as an address is typed
+  lv_obj_t *typed_label_{nullptr}, *typed_cursor_{nullptr}, *save_{nullptr};
+  std::function<void()> when_let_go_;  // what a tap does, if it turns out not to be a hold
+  bool hinted_{false};  // that holding for longer opens the settings
 
   ESPPreferenceObject saved_;
   int8_t calibrating_{-1};  // which cross is being shown, if any

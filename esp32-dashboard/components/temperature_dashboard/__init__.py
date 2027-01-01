@@ -1,12 +1,12 @@
 import esphome.codegen as cg
-from esphome.components import http_request, time as time_, touchscreen
+from esphome.components import http_request, socket, time as time_, touchscreen
 from esphome.components.lvgl.defines import add_lv_use
 from esphome.components.lvgl.lv_validation import lv_font
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_TIME_ID, CONF_URL
 
 DEPENDENCIES = ["lvgl", "http_request", "touchscreen", "time"]
-AUTO_LOAD = ["json"]
+AUTO_LOAD = ["json", "socket"]
 
 CONF_ROOMS = "rooms"
 
@@ -19,7 +19,8 @@ def _needs(config):
     add_lv_use("label")
     for size in (12, 14, 18, 24, 32, 40):
         lv_font(f"montserrat_{size}")
-    return config
+    # for finding the server
+    return socket.consume_sockets(1, "temperature_dashboard", socket.SocketType.UDP)(config)
 
 
 CONFIG_SCHEMA = cv.All(

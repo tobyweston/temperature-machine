@@ -17,7 +17,7 @@ The display software is built with [ESPHome](https://esphome.io). You need Git, 
     hostname -I
     ```
 
-1. In your router, reserve that address for the Pi. If the address changes, the display can't find the server.
+1. In your router, reserve that address for the Pi. If the address changes, you must [change it on the display](#change-the-server-address).
 
 1. On your computer, get the code.
 
@@ -80,6 +80,20 @@ The display software is built with [ESPHome](https://esphome.io). You need Git, 
 
 To set up the touchscreen again, hold the screen for 6 seconds.
 
+## Change the server address
+
+Do this on the display. You don't need to install again.
+
+1. Show all the rooms. Hold the screen for 2 seconds. The settings open.
+
+1. Tap **Server address**. The display searches for the server.
+
+1. Tap **Use this**.
+
+If the display can't find the server, tap **Type it instead**. Type the address. Tap **Save**.
+
+The display keeps the address when you turn it off. If you change `server` in `temperature-dashboard.yaml` and install again, it uses that address instead.
+
 ## Update
 
 Once the display is on your wifi, you don't need the USB cable.
@@ -117,8 +131,9 @@ If the picture is cut off, garbled, mirrored or the wrong colour, the chip setti
 ### The display says "Can't reach the temperature-machine"
 
 1. Open `http://your_server_address:11900` in a browser. If the page doesn't open, correct the server first.
-1. Check `server` in `temperature-dashboard.yaml`.
-1. Install again.
+1. On the display, tap **Settings**. [Change the server address](#change-the-server-address).
+
+If the display shows a red bar with "Connection lost", tap the bar to open the settings.
 
 ### Taps land in the wrong place
 

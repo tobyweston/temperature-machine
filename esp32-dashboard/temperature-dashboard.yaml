@@ -1,12 +1,14 @@
 # Shows each room's temperature and its history on an ESP32-2432S028 ("Cheap Yellow Display"), read from
 # temperature-machine's web server. Tap a room for its charts, and a chart to read from it.
 #
-# The touchscreen is set up by tapping three crosses when it first starts. To do that again, hold the screen for 6 seconds.
+# Hold the screen for 2 seconds for its settings, such as the server's address. The touchscreen is set up by tapping three
+# crosses when it first starts. To do that again, use the settings or hold the screen for 6 seconds.
 #
 # To install it, see https://tobyweston.github.io/temperature-machine/docs/display/installing.html
 
 substitutions:
-  # the machine running temperature-machine as a server. Reserve its address in your router, so that it doesn't change
+  # the machine running temperature-machine as a server. Reserve its address in your router, so that it doesn't change. If
+  # it does, it can be changed on the display
   server: "10.0.1.244"
   timezone: "Europe/London"
   # These boards look alike but have one of three display chips: ili9342, ili9341 or st7789. With the wrong one, the

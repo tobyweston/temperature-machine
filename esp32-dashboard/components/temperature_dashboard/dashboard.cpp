@@ -6,6 +6,10 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
+#ifdef USE_WIFI
+#include "esphome/components/wifi/wifi_component.h"
+#endif
+
 #include <algorithm>
 #include <cmath>
 
@@ -21,6 +25,8 @@ static const uint32_t GREY = 0x7d7d7d;
 static const uint32_t INK = 0xefefef, INK_2 = 0xa6a6a6, TILE = 0x1b1b1b, BUTTON = 0x242424, LINE = 0x303030, ALERT = 0xf08a8a;
 
 static const uint32_t LIVE_EVERY = 10 * 1000;
+// nothing else can happen while it waits for a server that isn't there, such as going to the settings to put it right
+static const uint32_t LOST_EVERY = 30 * 1000;
 static const uint32_t GIVE_UP_AFTER = 15 * 1000;
 static const uint32_t READ_FOR = 20;
 // rooms can go a minute without reporting when all's well, and the server drops them after five
@@ -28,8 +34,16 @@ static const uint32_t STALE_AFTER = 3 * 60 * 1000;
 static const uint32_t HOME_AFTER = 2 * 60 * 1000;
 static const uint32_t RETRY_HISTORY_AFTER = 60 * 1000;
 static const uint32_t HOLD_TO_CALIBRATE = 6 * 1000;
+static const uint32_t HINT_AFTER = 800;
+static const uint32_t HOLD_FOR_SETTINGS = 2 * 1000;
 static const uint32_t CALIBRATION_TIMEOUT = 60 * 1000;
 static const uint32_t LET_GO_AFTER = 150;
+static const uint32_t FIND_FOR = 5 * 1000;
+static const uint32_t SHOW_CONNECTED_FOR = 1500;
+// how temperature-machines find their server, see DiscoveryServer.scala
+static const char *const FIND_ADDRESS = "255.255.255.255";
+static const uint16_t FIND_PORT = 8888;
+static const char *const FIND_REQUEST = "SERVER_ADDRESS_REQUEST", *const FIND_RESPONSE = "SERVER_ADDRESS_RESPONSE";
 static const size_t LARGEST_LIVE = 32 * 1024;
 
 struct RangeInfo {
@@ -47,6 +61,8 @@ static const RangeInfo INFO[] = {
 static const int CROSSES[3][2] = {{30, 30}, {WIDTH - 30, 30}, {30, HEIGHT - 30}};
 
 static Dashboard *instance = nullptr;
+// from when something opens under a finger, or says it will, until it lets go, so that it doesn't tap that as well
+static bool holding = false;
 
 static std::string degrees(float value) {
   if (std::isnan(value)) return "--";
@@ -77,6 +93,33 @@ static bool before(const std::string &a, const std::string &b) {
   return a.size() - i < b.size() - j;
 }
 
+static bool is_address(const std::string &text) {
+  int parts = 0, digits = 0, value = 0;
+  for (char c : text + ".") {
+    if (c == '.') {
+      if (digits == 0 || value > 255) return false;
+      parts++;
+      digits = value = 0;
+    } else if (isdigit((uint8_t) c) && ++digits <= 3) {
+      value = value * 10 + (c - '0');
+    } else {
+      return false;
+    }
+  }
+  return parts == 4;
+}
+
+/** Where the host is in a URL, as its start and length. */
+static std::pair<size_t, size_t> host_in(const std::string &url) {
+  size_t start = url.find("://") + 3;
+  return {start, std::min(url.find_first_of(":/", start), url.size()) - start};
+}
+
+static std::string with_host(std::string url, const std::string &host) {
+  auto at = host_in(url);
+  return url.replace(at.first, at.second, host);
+}
+
 const Series *History::find(const std::string &room) const {
   for (auto &series : this->rooms)
     if (series.room == room) return &series;
@@ -85,6 +128,13 @@ const Series *History::find(const std::string &room) const {
 
 void Dashboard::setup() {
   instance = this;
+  // it goes with the address it replaced, so that installing with a different one still works
+  this->saved_server_ = global_preferences->make_preference<SavedServer>(fnv1_hash("temperature_dashboard_server " + this->url_), true);
+  SavedServer server{};
+  if (this->saved_server_.load(&server)) {
+    server.address[sizeof(server.address) - 1] = 0;
+    if (is_address(server.address)) this->url_ = with_host(this->url_, server.address);
+  }
   this->saved_ = global_preferences->make_preference<Calibration>(fnv1_hash("temperature_dashboard_touch"), true);
   Calibration calibration;
   if (this->saved_.load(&calibration)) {
@@ -104,11 +154,13 @@ void Dashboard::dump_config() {
 void Dashboard::loop() {
   this->touch_();
   this->fetch_();
+  if (this->screen_ == Screen::FINDING) this->find_();
+  if (this->screen_ == Screen::CONNECTED && millis() - this->screen_since_ > SHOW_CONNECTED_FOR) this->show_(Screen::NONE);
 
-  if (this->calibrating_ < 0 && (!this->open_.empty() || this->page_ > 0) && lv_display_get_inactive_time(nullptr) > HOME_AFTER) {
+  if (this->calibrating_ < 0 && (!this->open_.empty() || this->page_ > 0 || this->screen_ != Screen::NONE) && lv_display_get_inactive_time(nullptr) > HOME_AFTER) {
     this->open_.clear();
     this->page_ = 0;
-    this->dirty_ = true;
+    this->show_(Screen::NONE);
   }
 
   bool stale = false;
@@ -137,13 +189,28 @@ bool Dashboard::due_(Range range) const {
 }
 
 void Dashboard::fetch_() {
+  if (this->screen_ == Screen::CHECKING && this->fetching_ != NOTHING && this->fetching_ != TRIAL) this->abandon_();
   if (this->fetching_ == NOTHING) {
+    if (this->screen_ != Screen::NONE) {
+      // once it's had a chance to say so
+      if (this->screen_ == Screen::CHECKING && millis() - this->screen_since_ > 100) {
+        if (network::is_connected()) this->begin_(TRIAL);
+        else this->show_(Screen::NOT_THERE);
+      }
+      return;
+    }
     if (!network::is_connected()) {
+      this->online_ = false;
       if (this->last_live_ == 0 || millis() - this->last_live_ > LIVE_EVERY) {
         this->last_live_ = millis();
         this->lost_();
       }
-    } else if (this->last_live_ == 0 || !this->heard_ ? millis() - this->last_live_ > 2000 : millis() - this->last_live_ > LIVE_EVERY) {
+      return;
+    }
+    if (this->touched_) return;
+    uint32_t every = this->failures_ >= 2 ? LOST_EVERY : this->heard_ ? LIVE_EVERY : 2000;
+    if (!this->online_ || millis() - this->last_live_ > every) {
+      this->online_ = true;
       this->begin_(LIVE);
     } else if (this->failures_ == 0 && this->heard_) {
       // the longer ranges are only wanted once someone's looking
@@ -176,7 +243,7 @@ void Dashboard::fetch_() {
     length = this->response_->read_available(buffer, sizeof(buffer));
     if (length <= 0) break;
     this->last_data_ = millis();
-    if (this->fetching_ != LIVE) {
+    if (this->fetching_ < LIVE) {
       this->reader_->read((const char *) buffer, length);
     } else if (this->body_.size() + length <= LARGEST_LIVE) {
       this->body_.append((const char *) buffer, length);
@@ -194,9 +261,9 @@ void Dashboard::begin_(int8_t what) {
   this->fetching_ = what;
   this->fetch_started_ = millis();
   this->reading_ = false;
-  std::string url = this->url_;
-  if (what == LIVE) {
-    this->last_live_ = millis();
+  std::string url = what == TRIAL ? with_host(this->url_, this->trying_) : this->url_;
+  if (what >= LIVE) {
+    if (what == LIVE) this->last_live_ = millis();
     url += "/temperatures";
     this->body_.clear();
   } else {
@@ -210,6 +277,16 @@ void Dashboard::begin_(int8_t what) {
   if (this->response_ == nullptr) this->finish_(false);
 }
 
+void Dashboard::abandon_() {
+  if (this->response_) this->response_->end();
+  this->response_.reset();
+  if (this->fetching_ < LIVE) this->history_[this->fetching_].tried = false;
+  this->fetching_ = NOTHING;
+  this->reader_.reset();
+  this->received_ = {};
+  std::string().swap(this->body_);
+}
+
 void Dashboard::finish_(bool ok) {
   int8_t what = this->fetching_;
   int status = this->response_ ? this->response_->status_code : 0;
@@ -217,6 +294,21 @@ void Dashboard::finish_(bool ok) {
   if (this->response_) this->response_->end();
   this->response_.reset();
   this->fetching_ = NOTHING;
+
+  if (what == TRIAL) {
+    // it might have been given up on
+    if (this->screen_ == Screen::CHECKING) {
+      if (ok && this->live_(this->body_)) {
+        this->use_(this->trying_, true);
+        this->show_(Screen::CONNECTED);
+      } else {
+        ESP_LOGW(TAG, "No temperature-machine at %s, status %d", this->trying_.c_str(), status);
+        this->show_(Screen::NOT_THERE);
+      }
+    }
+    std::string().swap(this->body_);
+    return;
+  }
 
   if (what == LIVE) {
     if (ok && this->live_(this->body_)) {
@@ -284,6 +376,93 @@ void Dashboard::lost_() {
   // one missed reading isn't worth mentioning, but after that, don't let old temperatures pass for current ones
   if (this->failures_ < 255) this->failures_++;
   if (this->failures_ == 2) this->dirty_ = true;
+}
+
+// ---- settings
+
+void Dashboard::show_(Screen screen) {
+  this->screen_ = screen;
+  this->screen_since_ = millis();
+  holding = this->touched_;
+  this->finder_.reset();
+  this->asked_at_ = 0;
+  this->dirty_ = true;
+}
+
+std::string Dashboard::server_() const {
+  auto at = host_in(this->url_);
+  return this->url_.substr(at.first, at.second);
+}
+
+/** Asks everything on the network, and waits for the server to answer. */
+void Dashboard::find_() {
+  uint32_t now = millis();
+  if (now - this->screen_since_ > FIND_FOR) {
+    this->show_(Screen::NOT_FOUND);
+    return;
+  }
+  if (!network::is_connected()) return;
+
+  if (this->finder_ == nullptr) {
+    this->finder_ = socket::socket(AF_INET, SOCK_DGRAM, 0);
+    int yes = 1;
+    if (this->finder_ == nullptr || this->finder_->setblocking(false) != 0 ||
+        this->finder_->setsockopt(SOL_SOCKET, SO_BROADCAST, &yes, sizeof(yes)) != 0) {
+      ESP_LOGW(TAG, "Couldn't look for the server");
+      this->show_(Screen::NOT_FOUND);
+      return;
+    }
+  }
+
+  // either message can get lost
+  if (this->asked_at_ == 0 || now - this->asked_at_ > 1000) {
+    this->asked_at_ = now;
+    struct sockaddr_in to {};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(FIND_PORT);
+    to.sin_addr.s_addr = inet_addr(FIND_ADDRESS);
+    this->finder_->sendto(FIND_REQUEST, strlen(FIND_REQUEST), 0, (struct sockaddr *) &to, sizeof(to));
+  }
+
+  char answer[32];
+  struct sockaddr_in from {};
+  socklen_t from_size = sizeof(from);
+  auto length = this->finder_->recvfrom(answer, sizeof(answer), (struct sockaddr *) &from, &from_size);
+  if (length <= 0 || std::string(answer, length) != FIND_RESPONSE) return;
+  auto *parts = (const uint8_t *) &from.sin_addr.s_addr;
+  this->trying_ = str_sprintf("%u.%u.%u.%u", parts[0], parts[1], parts[2], parts[3]);
+  ESP_LOGI(TAG, "Found a server at %s", this->trying_.c_str());
+  this->show_(Screen::FOUND);
+}
+
+void Dashboard::check_(const std::string &address) {
+  this->trying_ = address;
+  this->show_(Screen::CHECKING);
+}
+
+void Dashboard::use_(const std::string &address, bool answered) {
+  bool moved = address != this->server_();
+  this->url_ = with_host(this->url_, address);
+  SavedServer server{};
+  strncpy(server.address, address.c_str(), sizeof(server.address) - 1);
+  this->saved_server_.save(&server);
+  global_preferences->sync();
+  ESP_LOGI(TAG, "Using the server at %s", address.c_str());
+
+  this->failures_ = 0;
+  if (answered) {
+    this->heard_ = true;
+    this->last_live_ = millis();
+    if (this->clock_->now().is_valid()) this->last_heard_ = this->clock_->timestamp_now();
+  }
+  if (!moved && answered) return;
+  // what we know came from the old one
+  if (!answered) {
+    this->heard_ = false;
+    this->last_heard_ = 0;
+  }
+  this->rooms_.erase(std::remove_if(this->rooms_.begin(), this->rooms_.end(), [&](const Room &room) { return !answered || !room.reporting; }), this->rooms_.end());
+  for (auto &history : this->history_) history = History();
 }
 
 // ---- rooms
@@ -376,7 +555,7 @@ static void key(lv_obj_t *parent, uint32_t colour, int x, int y) {
 /** A finger that flickers would otherwise tap twice, the second time on whatever the first one opened. */
 static bool again() {
   static uint32_t last = 0;
-  bool too_soon = last != 0 && millis() - last < 300;
+  bool too_soon = holding || (last != 0 && millis() - last < 300);
   if (!too_soon) last = millis();
   return too_soon;
 }
@@ -466,7 +645,29 @@ static void line_(lv_obj_t *obj, lv_event_cb_t draw, Line *line) {
   lv_obj_add_event_cb(obj, draw, LV_EVENT_DELETE, line);
 }
 
+/** An arrow that points left, or right. */
+static void arrow(lv_obj_t *parent, int x, int y, bool right = false) {
+  for (bool upper : {true, false}) {
+    lv_obj_t *half = box(parent, x, y + (upper ? 0 : 8), 10, 9);
+    lv_obj_add_event_cb(half, [](lv_event_t *event) {
+      lv_area_t area;
+      lv_obj_get_coords((lv_obj_t *) lv_event_get_target(event), &area);
+      bool rising = clicked(event) != 0;
+      lv_draw_line_dsc_t pen;
+      lv_draw_line_dsc_init(&pen);
+      pen.color = lv_color_hex(INK_2);
+      pen.width = 2;
+      pen.p1.x = area.x1 + (rising ? 9 : 1);
+      pen.p2.x = area.x1 + (rising ? 1 : 9);
+      pen.p1.y = area.y1;
+      pen.p2.y = area.y2;
+      lv_draw_line(lv_event_get_layer(event), &pen);
+    }, LV_EVENT_DRAW_MAIN, (void *) (intptr_t) (upper != right));
+  }
+}
+
 void Dashboard::draw_() {
+  this->typed_label_ = this->typed_cursor_ = this->save_ = nullptr;
   lv_obj_t *screen = lv_screen_active();
   lv_obj_clean(screen);
   lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
@@ -476,6 +677,11 @@ void Dashboard::draw_() {
 
   if (this->calibrating_ >= 0) {
     this->draw_calibration_(root);
+    return;
+  }
+  if (this->screen_ != Screen::NONE) {
+    if (this->screen_ == Screen::TYPING) this->draw_typing_(root);
+    else this->draw_settings_(root);
     return;
   }
   if (!this->open_.empty()) {
@@ -501,17 +707,23 @@ void Dashboard::draw_rooms_(lv_obj_t *parent) {
     lv_obj_t *label = text(parent, words, &lv_font_montserrat_18, lost ? ALERT : INK_2, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_width(label, WIDTH - 40);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_align(label, LV_ALIGN_CENTER, 0, lost ? -24 : 0);
+    if (lost)
+      text(button(parent, 60, 158, 200, 44, BUTTON, [](lv_event_t *event) {
+             if (!again()) instance->show_(Screen::SETTINGS);
+           }, 0), "Settings", &lv_font_montserrat_14, INK, LV_ALIGN_CENTER, 0, 0);
     return;
   }
 
   if (lost) {
     std::string words = network::is_connected() ? "Connection lost" : "No Wi-Fi";
     if (this->last_heard_ > 0) words += " since " + this->time_(this->last_heard_, "%H:%M");
-    lv_obj_t *banner = box(parent, EDGE, top, WIDTH - 2 * EDGE, 28, ALERT, true);
-    lv_obj_set_style_radius(banner, 8, LV_PART_MAIN);
+    lv_obj_t *banner = button(parent, EDGE, top, WIDTH - 2 * EDGE, 30, ALERT, [](lv_event_t *event) {
+      if (!again()) instance->show_(Screen::SETTINGS);
+    }, 0);
     text(banner, words, &lv_font_montserrat_14, 0x000000, LV_ALIGN_LEFT_MID, 10, 0);
-    top += 28 + GAP_BETWEEN;
+    text(banner, LV_SYMBOL_SETTINGS, &lv_font_montserrat_18, 0x000000, LV_ALIGN_RIGHT_MID, -10, 0);
+    top += 30 + GAP_BETWEEN;
   }
 
   size_t count = this->rooms_.size();
@@ -530,10 +742,12 @@ void Dashboard::draw_rooms_(lv_obj_t *parent) {
     int x = EDGE + (i % columns) * (width + GAP_BETWEEN), y = top + (i / columns) * (height + GAP_BETWEEN);
     lv_obj_t *tile = button(parent, x, y, width, height, TILE, [](lv_event_t *event) {
       if (again()) return;
-      instance->open_ = instance->rooms_[clicked(event)].name;
-      instance->range_ = DAY;
-      instance->picked_ = -1;
-      instance->dirty_ = true;
+      instance->when_let_go_ = [room = instance->rooms_[clicked(event)].name]() {
+        instance->open_ = room;
+        instance->range_ = DAY;
+        instance->picked_ = -1;
+        instance->dirty_ = true;
+      };
     }, first + i);
 
     std::string problem = lost ? "" : this->problem_(room, columns == 2);
@@ -572,8 +786,10 @@ void Dashboard::draw_rooms_(lv_obj_t *parent) {
   if (paged) {
     lv_obj_t *next = button(parent, EDGE, HEIGHT - EDGE - 40, WIDTH - 2 * EDGE, 40, BUTTON, [](lv_event_t *event) {
       if (again()) return;
-      instance->page_++;
-      instance->dirty_ = true;
+      instance->when_let_go_ = []() {
+        instance->page_++;
+        instance->dirty_ = true;
+      };
     }, 0);
     text(next, str_sprintf("Page %u of %u. Tap for more", (unsigned) this->page_ + 1, (unsigned) pages), &lv_font_montserrat_14, INK, LV_ALIGN_CENTER, 0, 0);
   }
@@ -592,23 +808,7 @@ void Dashboard::draw_room_(lv_obj_t *parent, Room &room) {
     instance->open_.clear();
     instance->dirty_ = true;
   }, 0);
-  for (int side : {-1, 1}) {
-    lv_obj_t *arrow = box(back, 5, 22 + (side < 0 ? -8 : 0), 10, 9);
-    lv_obj_add_event_cb(arrow, [](lv_event_t *event) {
-      lv_area_t area;
-      lv_obj_get_coords((lv_obj_t *) lv_event_get_target(event), &area);
-      bool upper = clicked(event) < 0;
-      lv_draw_line_dsc_t pen;
-      lv_draw_line_dsc_init(&pen);
-      pen.color = lv_color_hex(INK_2);
-      pen.width = 2;
-      pen.p1.x = area.x1 + (upper ? 9 : 1);
-      pen.p2.x = area.x1 + (upper ? 1 : 9);
-      pen.p1.y = area.y1;
-      pen.p2.y = area.y2;
-      lv_draw_line(lv_event_get_layer(event), &pen);
-    }, LV_EVENT_DRAW_MAIN, (void *) (intptr_t) side);
-  }
+  arrow(back, 5, 14);
   std::string note = !problem.empty() ? problem : room.sensors > 1 ? str_sprintf("Average of %d sensors", room.sensors) : "";
   key(back, room.colour, 24, note.empty() ? 21 : 13);
   text(back, room.name, &lv_font_montserrat_18, INK, LV_ALIGN_TOP_LEFT, 42, note.empty() ? 12 : 4);
@@ -717,6 +917,169 @@ void Dashboard::draw_chart_(lv_obj_t *parent, const Room &room) {
   }, LV_EVENT_CLICKED, nullptr);
 }
 
+static lv_obj_t *back_to(lv_obj_t *parent, int width, lv_event_cb_t clicked) {
+  lv_obj_t *back = button(parent, 4, 2, width, 46, 0x000000, clicked, 0);
+  arrow(back, 5, 14);
+  return back;
+}
+
+void Dashboard::draw_settings_(lv_obj_t *parent) {
+  auto words = [parent](const std::string &words, const lv_font_t *font, uint32_t colour, int y) {
+    lv_obj_t *label = text(parent, words, font, colour, LV_ALIGN_TOP_MID, 0, y);
+    lv_obj_set_width(label, WIDTH - 20);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+  };
+  // the one that's most likely to be wanted is first, and brighter
+  auto choice = [parent](bool first, const char *words, lv_event_cb_t clicked) {
+    text(button(parent, 60, first ? 138 : 188, 200, 44, first ? INK : BUTTON, clicked, 0), words, &lv_font_montserrat_14, first ? 0x000000 : INK,
+         LV_ALIGN_CENTER, 0, 0);
+  };
+  auto type_instead = [](lv_event_t *event) {
+    if (again()) return;
+    std::string server = instance->server_();
+    instance->typed_ = is_address(server) ? server : "";
+    instance->show_(Screen::TYPING);
+  };
+
+  if (this->screen_ == Screen::SETTINGS) {
+    lv_obj_t *back = back_to(parent, 190, [](lv_event_t *event) {
+      if (!again()) instance->show_(Screen::NONE);
+    });
+    text(back, "Settings", &lv_font_montserrat_18, INK, LV_ALIGN_TOP_LEFT, 24, 12);
+
+    std::string wifi = network::is_connected() ? "Connected" : "Not connected";
+#ifdef USE_WIFI
+    if (network::is_connected()) {
+      int signal = wifi::global_wifi_component->wifi_rssi();
+      wifi += signal >= -67 ? ", good signal" : signal >= -75 ? ", fair signal" : ", weak signal";
+    }
+#endif
+    const std::pair<const char *, std::string> rows[] = {
+        {"Server address", this->server_()}, {"Set up the touchscreen", "Tap three crosses"}, {"Wi-Fi", wifi}};
+    for (int i = 0; i < 3; i++) {
+      lv_obj_t *row = button(parent, 6, 50 + i * 61, WIDTH - 12, 56, TILE, [](lv_event_t *event) {
+        if (again()) return;
+        if (clicked(event) == 0) {
+          instance->show_(Screen::FINDING);
+        } else {
+          instance->start_calibrating_();
+          instance->dirty_ = true;
+        }
+      }, i);
+      text(row, rows[i].first, &lv_font_montserrat_14, INK, LV_ALIGN_TOP_LEFT, 12, 10);
+      bool wrong = (i == 0 && this->failures_ >= 2) || (i == 2 && !network::is_connected());
+      text(row, rows[i].second, &lv_font_montserrat_12, wrong ? ALERT : INK_2, LV_ALIGN_TOP_LEFT, 12, 30);
+      if (i < 2) arrow(row, 284, 19, true);
+      else lv_obj_set_clickable(row, false);
+    }
+    return;
+  }
+
+  if (this->screen_ == Screen::CHECKING) {
+    words("Checking...", &lv_font_montserrat_18, INK, 94);
+    words(this->trying_, &lv_font_montserrat_14, INK_2, 122);
+    return;
+  }
+  if (this->screen_ == Screen::CONNECTED) {
+    words(LV_SYMBOL_OK, &lv_font_montserrat_32, INK, 62);
+    words("Connected", &lv_font_montserrat_18, INK, 104);
+    words(this->server_(), &lv_font_montserrat_14, INK_2, 132);
+    return;
+  }
+
+  lv_obj_t *back = back_to(parent, 210, [](lv_event_t *event) {
+    if (!again()) instance->show_(Screen::SETTINGS);
+  });
+  text(back, "Server address", &lv_font_montserrat_18, INK, LV_ALIGN_TOP_LEFT, 24, 12);
+
+  if (this->screen_ == Screen::FINDING) {
+    words("Looking for the server...", &lv_font_montserrat_18, INK, 94);
+    words("It can take a few seconds", &lv_font_montserrat_12, INK_2, 122);
+    choice(false, "Type it instead", type_instead);
+  } else if (this->screen_ == Screen::FOUND) {
+    words("Found the server at", &lv_font_montserrat_14, INK_2, 66);
+    words(this->trying_, &lv_font_montserrat_24, INK, 90);
+    choice(true, "Use this", [](lv_event_t *event) {
+      if (!again()) instance->check_(instance->trying_);
+    });
+    choice(false, "Type it instead", type_instead);
+  } else if (this->screen_ == Screen::NOT_FOUND) {
+    words("Couldn't find the server", &lv_font_montserrat_18, INK, 68);
+    words("Is it on, and on the same network?", &lv_font_montserrat_12, INK_2, 98);
+    choice(true, "Try again", [](lv_event_t *event) {
+      if (!again()) instance->show_(Screen::FINDING);
+    });
+    choice(false, "Type it instead", type_instead);
+  } else {
+    words(network::is_connected() ? "No temperature-machine at" : "No Wi-Fi, so can't check", &lv_font_montserrat_14, INK_2, 66);
+    words(this->trying_, &lv_font_montserrat_24, ALERT, 90);
+    choice(true, "Change it", [](lv_event_t *event) {
+      if (again()) return;
+      instance->typed_ = instance->trying_;
+      instance->show_(Screen::TYPING);
+    });
+    choice(false, "Save it anyway", [](lv_event_t *event) {
+      if (again()) return;
+      instance->use_(instance->trying_, false);
+      instance->show_(Screen::NONE);
+    });
+  }
+}
+
+static const char FIND_KEY = 'f', DELETE_KEY = 'd', SAVE_KEY = 's';
+
+void Dashboard::draw_typing_(lv_obj_t *parent) {
+  static const int X[] = {6, 84, 163, 241}, Y[] = {53, 99, 146, 192}, KEY_WIDTH = 73, KEY_HEIGHT = 42, TALL = 88;
+  back_to(parent, 42, [](lv_event_t *event) {
+    if (!again()) instance->show_(Screen::SETTINGS);
+  });
+  lv_obj_t *field = box(parent, 50, 6, WIDTH - 56, 40, TILE, true);
+  lv_obj_set_style_radius(field, 8, LV_PART_MAIN);
+  this->typed_label_ = text(field, "", &lv_font_montserrat_24, INK, LV_ALIGN_LEFT_MID, 12, 0);
+  this->typed_cursor_ = box(field, 0, 0, 2, 24, INK, true);
+
+  auto pressed = [](lv_event_t *event) { instance->type_((char) clicked(event)); };
+  const char keys[] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', DELETE_KEY};
+  for (int i = 0; i < 12; i++) {
+    lv_obj_t *obj = button(parent, X[i % 3], Y[i / 3], KEY_WIDTH, KEY_HEIGHT, BUTTON, pressed, keys[i]);
+    bool remove = keys[i] == DELETE_KEY;
+    text(obj, remove ? LV_SYMBOL_BACKSPACE : std::string(1, keys[i]), remove ? &lv_font_montserrat_18 : &lv_font_montserrat_24, INK, LV_ALIGN_CENTER, 0, 0);
+  }
+  text(button(parent, X[3], Y[0], KEY_WIDTH, TALL, BUTTON, pressed, FIND_KEY), "Find it", &lv_font_montserrat_14, INK, LV_ALIGN_CENTER, 0, 0);
+  this->save_ = button(parent, X[3], Y[2], KEY_WIDTH, TALL, TILE, pressed, SAVE_KEY);
+  text(this->save_, "Save", &lv_font_montserrat_14, GREY, LV_ALIGN_CENTER, 0, 0);
+  this->show_typed_();
+}
+
+void Dashboard::type_(char key) {
+  // quicker than again(), as people type quickly, but a finger that flickers still shouldn't type twice
+  static uint32_t last = 0;
+  if (holding || millis() - last < 200) return;
+  last = millis();
+
+  if (key == FIND_KEY) {
+    this->show_(Screen::FINDING);
+  } else if (key == SAVE_KEY) {
+    if (is_address(this->typed_)) this->check_(this->typed_);
+  } else {
+    if (key != DELETE_KEY && this->typed_.size() < 15) this->typed_ += key;
+    if (key == DELETE_KEY && !this->typed_.empty()) this->typed_.pop_back();
+    this->show_typed_();
+  }
+}
+
+/** Changes only what it needs to, as drawing everything for each key would be slow. */
+void Dashboard::show_typed_() {
+  if (this->typed_label_ == nullptr) return;
+  lv_label_set_text(this->typed_label_, this->typed_.c_str());
+  lv_obj_update_layout(this->typed_label_);
+  lv_obj_align_to(this->typed_cursor_, this->typed_label_, LV_ALIGN_OUT_RIGHT_MID, 2, 0);
+  bool ready = is_address(this->typed_);
+  lv_obj_set_clickable(this->save_, ready);
+  lv_obj_set_style_bg_color(this->save_, lv_color_hex(ready ? INK : TILE), LV_PART_MAIN);
+  lv_obj_set_style_text_color(lv_obj_get_child(this->save_, 0), lv_color_hex(ready ? 0x000000 : GREY), LV_PART_MAIN);
+}
+
 void Dashboard::draw_calibration_(lv_obj_t *parent) {
   const int *cross = CROSSES[this->calibrating_];
   box(parent, cross[0] - 12, cross[1] - 1, 25, 3, INK, true);
@@ -751,15 +1114,35 @@ void Dashboard::touch_() {
   if (this->touched_) {
     // holding is the way back if it was set up badly, so it can't depend on where it's touched
     if (this->calibrating_ < 0 && (!this->calibrated_ || now - this->touched_at_ > HOLD_TO_CALIBRATE)) {
-      ESP_LOGI(TAG, "Setting up the touchscreen");
-      this->calibrating_ = 0;
-      this->calibrating_since_ = now;
-      this->calibration_failed_ = false;
-      this->ignore_release_ = true;
-      this->open_.clear();
+      this->start_calibrating_();
       this->draw_();
+    } else if (this->calibrating_ < 0 && this->screen_ == Screen::NONE && this->open_.empty()) {
+      if (now - this->touched_at_ > HOLD_FOR_SETTINGS) {
+        holding = true;
+        this->when_let_go_ = nullptr;
+        this->show_(Screen::SETTINGS);
+        this->dirty_ = false;
+        this->draw_();
+      } else if (!this->hinted_ && now - this->touched_at_ > HINT_AFTER) {
+        holding = this->hinted_ = true;
+        lv_obj_t *hint = box(lv_screen_active(), 40, 92, 240, 56, INK, true);
+        lv_obj_set_style_radius(hint, 10, LV_PART_MAIN);
+        text(hint, "Keep holding for settings", &lv_font_montserrat_14, 0x000000, LV_ALIGN_CENTER, 0, 0);
+      }
     }
     return;
+  }
+  holding = false;
+  if (this->hinted_) {
+    // it was held, but not for long enough
+    this->hinted_ = false;
+    this->when_let_go_ = nullptr;
+    this->dirty_ = true;
+  }
+  if (this->when_let_go_) {
+    // a finger that flickers looks like a tap, so this waits until it has really gone
+    this->when_let_go_();
+    this->when_let_go_ = nullptr;
   }
   if (was_touched && this->ignore_release_) {
     this->ignore_release_ = false;
@@ -778,6 +1161,19 @@ void Dashboard::touch_() {
     if (this->saved_.load(&calibration)) this->apply_(calibration);
     this->dirty_ = true;
   }
+}
+
+void Dashboard::start_calibrating_() {
+  ESP_LOGI(TAG, "Setting up the touchscreen");
+  this->calibrating_ = 0;
+  this->calibrating_since_ = millis();
+  this->calibration_failed_ = false;
+  this->when_let_go_ = nullptr;
+  this->open_.clear();
+  this->screen_ = Screen::NONE;
+  // the touch that asked for this isn't on a cross, and until it's over what's reported can't change
+  this->ignore_release_ = this->touched_;
+  if (!this->touched_) this->touchscreen_->set_swap_xy(false);
 }
 
 /** The middle one, as readings are at their worst when a finger arrives and leaves. */

@@ -1,5 +1,5 @@
 // The external display, drawn in SVG. Mirrors esp32-dashboard/components/temperature_dashboard/dashboard.cpp, in the
-// same pixels, so change them together. The readings are made up.
+// same pixels, so change them together. It leaves out the settings. The readings are made up.
 
 export const WIDTH = 320, HEIGHT = 240, POINTS = 144;
 

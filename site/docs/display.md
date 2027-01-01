@@ -23,6 +23,7 @@ Try it in the mockup below. Tap a room to see its chart, then tap the chart to r
 * Charts for 24 hours, 7 days and 30 days, with the low, mean and high
 * One average for a room with several sensors
 * A warning when a room goes offline, a sensor fails or the server can't be reached
+* Settings for the server's address and the touchscreen. Hold the screen for 2 seconds to open them. They aren't in the mockup
 
 Above eight rooms, the display splits them into pages of six. See the [screenshots](display/screenshots.html).
 
