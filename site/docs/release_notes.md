@@ -27,6 +27,7 @@ Upgrading:
 * History and configuration are kept
 * If you've edited `application.ini`, your version is kept, including the old memory and JMX settings
 * Dates in the CSV export have a different format, such as `11/10/2017, 08:13` instead of `11/10/17 08:13`
+* If you still see the old web page, refresh it once. Older versions told browsers to keep it for a year
 * Larger download: about 60 MB including Java, previously 16 MB plus Java
 
 Tested on a Pi Zero: upgrading from 2.2 on Buster, and a new install on Trixie. Not yet tested on a 64-bit Pi.

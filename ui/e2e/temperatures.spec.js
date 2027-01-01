@@ -89,6 +89,31 @@ test('shows machines and their logs', async ({page}) => {
   await expect(page.locator('.log li').first()).not.toContainText('INFO');
 });
 
+test('lists the machines by itself once the server is back', async ({page}) => {
+  let down = true;
+  await page.route(/\/(connections|version|log)/, route => down ? route.abort() : route.continue());
+  await page.routeWebSocket('/temperatures/live', socket => down ? socket.close() : socket.connectToServer());
+  await page.goto('/#/system/study');
+  await expect(page.getByText('Waiting for the server')).toBeVisible();
+  down = false;
+  await expect(page.locator('tr').filter({hasText: 'study'})).toContainText('3.0-mock');
+  await expect(page.locator('.log li')).toHaveCount(200);
+  await expect(page.getByText('Waiting for the server')).toBeHidden();
+});
+
+test('adds a machine when it starts reporting', async ({page}) => {
+  const host = {name: 'study', utcOffset: 'Z', timezone: 'Europe/London'};
+  let reporting = false;
+  await page.route(/\/connections/, route => route.fulfill({json: reporting ? [{host, ip: {value: '127.0.0.1'}}] : []}));
+  let send;
+  await page.routeWebSocket('/temperatures/live', socket => { send = measurements => socket.send(JSON.stringify({measurements})); send([]); });
+  await page.goto('/#/system');
+  await expect(page.getByText('No machines have sent a reading')).toBeVisible();
+  reporting = true;
+  send([{host, seconds: 1, sensors: [{name: '28-0', temperature: {celsius: 20}}]}]);
+  await expect(page.locator('tr').filter({hasText: 'study'})).toContainText('127.0.0.1');
+});
+
 test('explains when no sensors are reporting', async ({page}) => {
   await page.route('/temperature.json', route => route.fulfill({json: []}));
   await page.routeWebSocket('/temperatures/live', socket => socket.send('{"measurements":[]}'));

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'preact/hooks';
+import {useEffect, useRef, useState} from 'preact/hooks';
 import {getConnections, getJson} from '../server.js';
 import {byName, serverAddresses} from '../model.js';
 import {time} from '../format.js';
@@ -6,20 +6,38 @@ import {time} from '../format.js';
 const GITHUB = 'https://github.com/tobyweston/temperature-machine';
 const LOG_LINES = 200;
 
-function useFetched(fetcher, dependencies) {
+/**
+ * Fetches once, then again each time `retry` changes to something (the server's back, say) if there's nothing to show
+ * or it isn't `complete`.
+ */
+function useFetched(fetcher, dependencies, retry, complete = () => true) {
   const [result, setResult] = useState({loading: true});
+  const latest = useRef(0);
+  const mounted = useRef(false);
   const load = () => {
-    let current = true;
+    const mine = ++latest.current;
+    const settle = next => mine === latest.current && setResult(next);
     setResult(previous => ({...previous, loading: true}));
-    fetcher().then(data => current && setResult({data}), error => current && setResult({error}));
-    return () => { current = false; };
+    fetcher().then(data => settle({data}), error => settle({error}));
   };
-  useEffect(load, dependencies);
+  useEffect(() => {
+    load();
+    return () => { latest.current++; };
+  }, dependencies);
+  useEffect(() => {
+    if (mounted.current && retry && !(result.data && complete(result.data))) load();
+    mounted.current = true;
+  }, [retry]);
   return [result, load];
 }
 
-export function System({timezone, log}) {
-  const [{data, error, loading}, reload] = useFetched(getConnections, []);
+export function System({timezone, log, live}) {
+  const online = live.status === 'live';
+  const waiting = live.status === 'lost';
+  // just after the server starts, it only knows the machines that have sent it a reading
+  const reporting = live.measurements.map(({host}) => host.name);
+  const [{data, error, loading}, reload] = useFetched(getConnections, [], online && `live ${[...reporting].sort()}`,
+    ({all}) => reporting.every(name => all.some(({host}) => host.name === name)));
   const machines = data ? data.all.map(({host, ip}) => ({
     name: host.name, host, ip: ip.value,
     active: data.active.some(other => other.host.name === host.name && other.ip.value === ip.value),
@@ -31,8 +49,9 @@ export function System({timezone, log}) {
   return <div class="system">
     <section>
       <h1>Machines</h1>
-      {error && <p class="note">Couldn’t load the list of machines. {error.message}. <button type="button" onClick={reload}>Try again</button></p>}
-      {loading && !data && <p class="note">Loading…</p>}
+      {!data && waiting && <p class="note">Waiting for the server. It can take a couple of minutes to start, and the machines will appear here when it has.</p>}
+      {error && !waiting && <p class="note">Couldn’t load the list of machines. {error.message}. <button type="button" onClick={reload}>Try again</button></p>}
+      {loading && !data && !waiting && <p class="note">Loading…</p>}
       {data && !machines.length && <p class="note">No machines have sent a reading since the server started.</p>}
       {machines.length > 0 && <div class="scroll"><table>
         <thead><tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Last 5 minutes</th><th scope="col">Version</th><th scope="col">Timezone</th><th scope="col">Log</th></tr></thead>
@@ -40,13 +59,13 @@ export function System({timezone, log}) {
           <th scope="row">{machine.name}</th>
           <td>{machine.ip}</td>
           <td>{machine.active ? 'Active' : 'Silent'}</td>
-          <td><Version url={machine.url}/></td>
+          <td><Version url={machine.url} online={online}/></td>
           <td>{machine.host.timezone || '–'}</td>
           <td><a href={chosen === machine ? '#/system' : `#/system/${encodeURIComponent(machine.name)}`}>{chosen === machine ? 'Hide log' : 'View log'}</a></td>
         </tr>)}</tbody>
       </table></div>}
     </section>
-    {chosen && <Log key={chosen.name} machine={chosen} zone={timezone.zone}/>}
+    {chosen && <Log key={chosen.name} machine={chosen} zone={timezone.zone} online={online}/>}
     <section>
       <h2>Timezone</h2>
       <select aria-label="Timezone for charts and logs" value={timezone.chosen || ''} onChange={event => timezone.choose(event.currentTarget.value || null)}>
@@ -64,14 +83,14 @@ export function System({timezone, log}) {
   </div>;
 }
 
-function Version({url}) {
-  const [{data, error}] = useFetched(() => getJson(`${url}/version`), [url]);
+function Version({url, online}) {
+  const [{data, error}] = useFetched(() => getJson(`${url}/version`), [url], online);
   if (error) return 'Unknown';
   return data ? <span title={data.latestSha}>{data.version}</span> : '…';
 }
 
-function Log({machine, zone}) {
-  const [{data, error, loading}, reload] = useFetched(() => getJson(`${machine.url}/log`), [machine.url]);
+function Log({machine, zone, online}) {
+  const [{data, error, loading}, reload] = useFetched(() => getJson(`${machine.url}/log`), [machine.url], online);
   const [problems, setProblems] = useState(false);
   const [limit, setLimit] = useState(LOG_LINES);
   const lines = (data || []).filter(({level}) => !problems || /^(WARN|ERROR|FATAL)/i.test(level)).reverse();
