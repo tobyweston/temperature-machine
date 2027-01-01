@@ -19,6 +19,9 @@ Compile / packageSrc / mappings := Seq()
 
 Linux / daemonUser := "pi"
 
+// Java exits with this when it's asked to stop. Without it, systemd says the service failed after a normal stop
+Debian / systemdSuccessExitStatus += "143"
+
 // The generated script for `apt purge` deletes the daemon user, which could be someone's own login. It does nothing else,
 // so leave it out
 Debian / maintainerScripts := (Debian / maintainerScripts).value - "postrm"
