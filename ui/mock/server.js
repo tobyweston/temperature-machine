@@ -105,7 +105,7 @@ const server = createServer(async (request, response) => {
     return response.end(JSON.stringify(api[path](), null, 2));
   }
   if (path === '/temperatures.csv') {
-    response.writeHead(200, {'content-type': 'text/csv'});
+    response.writeHead(200, {'content-type': 'text/csv', 'content-disposition': 'attachment; filename="temperatures.csv"'});
     return response.end('"Sensor","Time","Temperature","Difference"\n');
   }
   try {
