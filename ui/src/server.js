@@ -99,12 +99,13 @@ async function fetchHistory(range) {
   return {status: 'ready', history: parseHistory(await response.json())};
 }
 
-/** {status: 'loading' | 'ready' | 'missing' | 'error', history, error}. Keeps old data if a refresh fails. */
+/** {status: 'loading' | 'ready' | 'missing' | 'error', history, error}. Keeps old data if a refresh fails. Null without a range. */
 export function useHistory(range) {
   const [results, setResults] = useState({});
   const fetched = useRef({});
 
   useEffect(() => {
+    if (!range) return;
     let current = true;
     const load = async () => {
       const age = Date.now() - (fetched.current[range.id] || 0);
@@ -133,7 +134,7 @@ export function useHistory(range) {
     };
   }, [range]);
 
-  return results[range.id] || {status: 'loading'};
+  return range && (results[range.id] || {status: 'loading'});
 }
 
 export async function getJson(url, options) {

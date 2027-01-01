@@ -32,7 +32,7 @@ export function App() {
 
   const range = RANGES.find(({id}) => id === rangeId);
   const day = useHistory(RANGES[0]);
-  const selected = useHistory(range);
+  const selected = useHistory(range === RANGES[0] ? null : range) || day;
   // until there's data for the longer ranges, figures beside the image are for the last 24 hours, and say so
   const shown = selected.history ? {range, history: selected.history} : {range: RANGES[0], history: day.history};
 

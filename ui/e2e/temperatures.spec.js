@@ -197,3 +197,14 @@ test('explains when no sensors are reporting', async ({page}) => {
   await page.goto('/');
   await expect(page.getByText('No sensors have reported')).toBeVisible();
 });
+
+test('fetches the last 24 hours once', async ({page}) => {
+  const requests = [];
+  page.on('request', request => request.url().endsWith('/temperature.json') && requests.push(request));
+  await page.goto('/');
+  await expect(page.locator('.plot canvas')).toBeVisible();
+  await range(page, '7d').click();
+  await range(page, '24h').click();
+  await expect(page.locator('.plot canvas')).toBeVisible();
+  expect(requests).toHaveLength(1);
+});
