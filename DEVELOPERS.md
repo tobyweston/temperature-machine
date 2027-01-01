@@ -29,6 +29,12 @@ Then:
 
 See the [UI's README](ui/README.md#testing) for running part of it, and what to do when a test fails.
 
+A real server and client together, from their sensors to the web page. It needs [Docker](https://www.docker.com) with
+Compose, and takes about 2 minutes. From the top folder, then the `ui` folder:
+
+    sbt assembly
+    npm run test:system
+
 Website, from the `site` folder:
 
     npm ci

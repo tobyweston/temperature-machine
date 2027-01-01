@@ -67,7 +67,9 @@ Or part of it:
     npx playwright test -g "dense view"   # browser tests by name, against the last build
 
 The browser tests start the mock server themselves, on port 11911, so a mock or real temperature-machine on 11900 isn't
-in the way. They don't test against the real backend.
+in the way. To test against the real backend, in containers, run `sbt assembly` from the top folder and then, here:
+
+    npm run test:system
 
 When a browser test fails, it prints a command to open a recording of it, like this one:
 

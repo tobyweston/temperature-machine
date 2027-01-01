@@ -1,0 +1,35 @@
+# A server in the study and a client in the bedroom, with files standing in for their sensors.
+# They find each other, and use the same ports, as they would on a real network.
+name: temperature-machine-test
+
+x-machine: &machine
+  image: eclipse-temurin:11-jre
+  volumes: ['${JAR:?}:/temperature-machine.jar:ro']
+  entrypoint: [bash, -ec]
+  init: true
+
+services:
+  server:
+    <<: *machine
+    hostname: study
+    ports: ['127.0.0.1:11921:11900']
+    command:
+      - |
+        mkdir -p /sensors/28-00000study1 /sensors/28-00000study2 /root/.temperature
+        echo "48 01 4b 46 7f ff 0c 10 d4 : crc=d4 YES" > /sensors/28-00000study1/w1_slave # 20.5, in sixteenths of a degree
+        echo "68 01 4b 46 7f ff 0c 10 d4 : crc=d4 YES" > /sensors/28-00000study2/w1_slave # 22.5
+        printf 'mode = "server"\nhosts = ["study", "bedroom"]\n' > /root/.temperature/temperature-machine.cfg
+        exec java -Duser.home=/root -Dsensor.location=/sensors -jar /temperature-machine.jar
+    healthcheck: {test: 'bash -c "exec 3<>/dev/tcp/localhost/11900"', interval: 1s, timeout: 2s, retries: 60}
+
+  client:
+    <<: *machine
+    hostname: bedroom
+    ports: ['127.0.0.1:11922:11900']
+    command:
+      - |
+        mkdir -p /sensors/28-0000bedroom /root/.temperature
+        echo "28 01 4b 46 7f ff 0c 10 d4 : crc=d4 YES" > /sensors/28-0000bedroom/w1_slave # 18.5
+        printf 'mode = "client"\n' > /root/.temperature/temperature-machine.cfg
+        exec java -Duser.home=/root -Dsensor.location=/sensors -jar /temperature-machine.jar
+    depends_on: {server: {condition: service_healthy}}
