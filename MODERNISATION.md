@@ -218,3 +218,4 @@ test of the packaged jar, as the unit tests run against unshrunk classes.
 * Fix https://github.com/tobyweston/temperature-machine/issues/113
 * Fix https://github.com/tobyweston/temperature-machine/pull/78
 * Add OS and machine telemetry to the UI when looking at the connected machines. It should show live status of the Pi, including CPU load, memory usage, disk space and network connectivity. This will help diagnose issues when a Pi is running headless and not responding to the web UI.
+* Make logs smaller (don't repeat log messages or do something else fancy)
