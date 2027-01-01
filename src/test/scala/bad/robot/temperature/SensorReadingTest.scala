@@ -23,6 +23,21 @@ class SensorReadingTest extends Specification {
     List[SensorReading]().average must_== SensorReading("Unknown", Temperature(0.0))
   }
 
+  "Averages the sensors that could be read" >> {
+    val missing = SensorReading("A", Temperature(Double.NaN))
+
+    List(missing, SensorReading("B", Temperature(20)), SensorReading("C", Temperature(22))).average.temperature must_== Temperature(21)
+    List(missing, missing).average.temperature.celsius.isNaN must beTrue
+  }
+
+  "A sensor that couldn't be read survives being sent to the server" >> {
+    val json = encode(SensorReading("A", Temperature(Double.NaN))).spaces2ps
+    json must contain("null")
+    decodeAsDisjunction[SensorReading](json) must beRight.like {
+      case SensorReading("A", temperature) => temperature.celsius.isNaN must beTrue
+    }
+  }
+
   "Encode JSON" >> {
     encode(SensorReading("A", Temperature(23.4))).spaces2ps must_==
       """{

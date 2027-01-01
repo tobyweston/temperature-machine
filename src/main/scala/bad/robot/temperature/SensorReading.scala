@@ -18,10 +18,12 @@ object SensorReading {
   }
 
   implicit class ListSensorTemperatureOps(temperatures: List[SensorReading]) {
-    def average: SensorReading = temperatures match {
+    /** Leaves out sensors that couldn't be read, unless none could */
+    def average: SensorReading = temperatures.filterNot(_.temperature.celsius.isNaN) match {
+      case Nil if temperatures.nonEmpty => SensorReading("Average", Temperature(Double.NaN))
       case Nil           => SensorReading("Unknown", Temperature(0.0))
       case sensor :: Nil => SensorReading(sensor.name, sensor.temperature)
-      case _             => SensorReading("Average", temperatures.map(_.temperature).reduce(_ + _) / temperatures.length)
+      case working       => SensorReading("Average", working.map(_.temperature).reduce(_ + _) / working.length)
     }
   }
 }
