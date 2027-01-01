@@ -34,7 +34,7 @@ Website, from the `site` folder:
     npm ci
     npm test
 
-Nothing runs these automatically yet, so run them before pushing.
+GitHub runs all of these when you push.
 
 ## Start-up time
 
